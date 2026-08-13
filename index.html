@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUN // Gravity Tunnel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* these are re-written from the live theme every frame */
+    --acc:#00e5ff;
+    --acc2:#ff2bd6;
+    --txt:#dfe9ff;
+    --dim:#8fa0c4;
+    --panel:12,16,34;
+    --line:rgba(120,190,255,.24);
+    --good:#00ffc8;
+    --gold:#ffd77a;
+    --disp:'Orbitron','Chakra Petch',ui-monospace,'Segoe UI',sans-serif;
+    --body:'Chakra Petch','Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05060d;color:var(--txt);
+    font-family:var(--body);font-weight:500;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+  canvas#gl{position:fixed;inset:0;display:block;width:100%;height:100%;}
+
+  #ui{position:fixed;inset:0;pointer-events:none;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:clamp(16px,3vmin,32px);pointer-events:auto;overflow:auto;
+    background:radial-gradient(ellipse at 50% 42%,rgba(var(--panel),.55),rgba(3,4,12,.94) 72%);
+    backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);}
+  .hidden{display:none !important;}
+
+  h1.title{font-family:var(--disp);font-size:clamp(46px,13vmin,140px);font-weight:900;letter-spacing:.16em;line-height:.92;
+    background:linear-gradient(180deg,#fff,var(--acc) 46%,var(--acc2) 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 46px rgba(0,0,0,.5));}
+  .sub{color:var(--dim);letter-spacing:.4em;font-size:clamp(9px,1.5vmin,13px);text-transform:uppercase;
+    margin-top:8px;margin-bottom:clamp(20px,4vmin,38px);text-align:center}
+  .sect-title{font-family:var(--disp);font-size:clamp(21px,4.4vmin,40px);font-weight:700;letter-spacing:.2em;
+    text-transform:uppercase;margin-bottom:5px;text-align:center}
+  .sect-sub{color:var(--dim);font-size:clamp(9px,1.4vmin,12px);letter-spacing:.2em;text-transform:uppercase;
+    margin-bottom:clamp(14px,3vmin,26px);text-align:center}
+
+  .btn{pointer-events:auto;cursor:pointer;font:inherit;font-family:var(--disp);font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--txt);
+    background:linear-gradient(180deg,rgba(var(--panel),.9),rgba(4,6,16,.85));
+    border:1px solid var(--line);border-radius:12px;
+    padding:clamp(11px,1.6vmin,15px) clamp(22px,3.4vmin,34px);
+    font-size:clamp(11px,1.4vmin,13.5px);min-width:min(250px,72vw);margin:5px;
+    transition:transform .12s ease,box-shadow .18s ease,border-color .18s ease,color .4s linear;}
+  .btn:hover{transform:translateY(-2px);border-color:var(--acc);box-shadow:0 8px 32px rgba(0,0,0,.5),0 0 22px -6px var(--acc)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:linear-gradient(180deg,rgba(var(--panel),.95),rgba(4,6,16,.9));border-color:var(--acc);
+    box-shadow:inset 0 0 24px -12px var(--acc)}
+  .btn.ghost{min-width:min(160px,44vw);font-size:clamp(10px,1.2vmin,11.5px);padding:10px 18px;opacity:.9}
+  .btn.danger:hover{border-color:#ff5a7a;box-shadow:0 8px 30px rgba(255,60,110,.22)}
+  .btn:disabled{opacity:.32;cursor:not-allowed;transform:none;box-shadow:none}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+
+  .topbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+    gap:10px;padding:clamp(10px,2vmin,18px) clamp(12px,2.4vmin,22px);
+    font-family:var(--disp);font-size:clamp(9px,1.2vmin,12px);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+  .gempill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;
+    padding:7px 15px;background:rgba(var(--panel),.75);color:var(--good);font-weight:700;letter-spacing:.1em;
+    font-size:clamp(10px,1.3vmin,13px);font-family:var(--disp)}
+  .gempill b{color:#fff}
+  .iconbtn{pointer-events:auto;cursor:pointer;border:1px solid var(--line);background:rgba(var(--panel),.75);
+    color:var(--txt);border-radius:10px;width:38px;height:38px;font-size:16px;display:flex;align-items:center;
+    justify-content:center;transition:border-color .18s,box-shadow .18s}
+  .iconbtn:hover{border-color:var(--acc);box-shadow:0 0 18px -6px var(--acc)}
+
+  /* ---------------- level grid ---------------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(96px,12vmin,130px),1fr));
+    gap:clamp(8px,1.4vmin,14px);width:min(820px,94vw);margin-bottom:clamp(14px,3vmin,24px)}
+  .lvl{position:relative;cursor:pointer;border:1px solid var(--line);border-radius:14px;
+    padding:clamp(10px,1.6vmin,16px) 8px clamp(9px,1.4vmin,13px);
+    background:linear-gradient(180deg,rgba(var(--panel),.85),rgba(4,6,16,.8));text-align:center;overflow:hidden;
+    transition:transform .12s ease,border-color .16s,box-shadow .16s}
+  .lvl:hover:not(.locked){transform:translateY(-3px);border-color:var(--acc);box-shadow:0 10px 30px -8px var(--acc)}
+  .lvl .num{font-family:var(--disp);font-size:clamp(22px,3.4vmin,32px);font-weight:900}
+  .lvl .thm{font-size:clamp(8px,1vmin,9.5px);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+    margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lvl .best{font-size:clamp(9px,1.1vmin,10.5px);color:var(--good);margin-top:6px;letter-spacing:.08em;min-height:13px;
+    font-family:var(--disp)}
+  .lvl .bar{position:absolute;left:0;right:0;top:0;height:3px}
+  .lvl.locked{opacity:.4;cursor:not-allowed;filter:saturate(.2)}
+  .lvl.locked .num::after{content:" 🔒";font-size:14px}
+
+  /* ---------------- character cards ---------------- */
+  .cards{display:flex;flex-wrap:wrap;gap:clamp(10px,1.8vmin,18px);justify-content:center;
+    width:min(960px,96vw);margin-bottom:clamp(12px,2.4vmin,20px)}
+  .card{width:clamp(240px,29vmin,280px);border:1px solid var(--line);border-radius:18px;padding:clamp(13px,2vmin,19px);
+    background:linear-gradient(180deg,rgba(var(--panel),.9),rgba(4,6,16,.88));cursor:pointer;text-align:left;
+    transition:transform .14s ease,border-color .16s,box-shadow .16s}
+  .card:hover{transform:translateY(-4px)}
+  .card.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 14px 42px -12px var(--acc)}
+  .card.lock{opacity:.6}
+  .card h3{font-family:var(--disp);font-size:clamp(14px,1.9vmin,17px);letter-spacing:.11em;text-transform:uppercase;margin-bottom:5px}
+  .card .desc{font-size:clamp(10.5px,1.3vmin,12px);color:var(--dim);line-height:1.6;min-height:54px;margin-bottom:12px}
+  .swatch{width:100%;height:clamp(56px,8vmin,78px);border-radius:12px;margin-bottom:12px;
+    display:flex;align-items:center;justify-content:center;font-size:clamp(26px,4vmin,36px)}
+  .stat{display:flex;align-items:center;gap:8px;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--dim);margin:5px 0;font-family:var(--disp)}
+  .stat span{width:60px;flex:none}
+  .track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+  .fill{height:100%;border-radius:99px}
+  .cardfoot{margin-top:13px;font-family:var(--disp);font-size:clamp(9.5px,1.2vmin,11px);letter-spacing:.1em;
+    text-transform:uppercase;text-align:center;padding:9px;border-radius:10px;border:1px solid var(--line)}
+  .cardfoot.ok{color:var(--good);border-color:rgba(0,255,200,.4)}
+  .cardfoot.buy{color:var(--gold);border-color:rgba(255,215,122,.45);cursor:pointer}
+  .cardfoot.no{color:#ff8098;border-color:rgba(255,120,150,.32);line-height:1.5}
+
+  /* ---------------- HUD ---------------- */
+  #hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+    text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.75)}
+  #hud.on{opacity:1}
+  .hudtop{position:absolute;top:0;left:0;right:0;padding:clamp(10px,1.8vmin,17px) clamp(10px,2vmin,20px);
+    display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .hbox{background:rgba(var(--panel),.86);border:1px solid var(--line);border-radius:12px;
+    padding:clamp(7px,1.1vmin,10px) clamp(10px,1.6vmin,15px);backdrop-filter:blur(4px)}
+  .hlabel{font-family:var(--disp);font-size:clamp(7.5px,.95vmin,9px);letter-spacing:.24em;
+    text-transform:uppercase;color:var(--dim)}
+  .hval{font-family:var(--disp);font-size:clamp(15px,2.3vmin,21px);font-weight:700;line-height:1.2}
+  .hudprog{position:absolute;left:50%;transform:translateX(-50%);top:clamp(10px,1.8vmin,16px);
+    width:min(380px,40vw);text-align:center;background:rgba(var(--panel),.86);border:1px solid var(--line);
+    border-radius:12px;padding:clamp(7px,1.1vmin,10px) clamp(10px,1.6vmin,16px);backdrop-filter:blur(4px)}
+  .pbar{height:7px;border-radius:99px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid var(--line)}
+  #pfill{height:100%;width:0%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .1s linear}
+  .hudbottom{position:absolute;left:0;right:0;bottom:0;padding:clamp(10px,1.8vmin,18px) clamp(10px,2vmin,20px);
+    display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+  #charchip{display:flex;align-items:center;gap:9px;font-family:var(--disp);font-size:clamp(9px,1.2vmin,11px);
+    letter-spacing:.16em;text-transform:uppercase;background:rgba(var(--panel),.86);border:1px solid var(--line);
+    border-radius:99px;padding:8px 16px;backdrop-filter:blur(4px)}
+  .dot{width:11px;height:11px;border-radius:99px;box-shadow:0 0 12px currentColor;background:currentColor}
+  #keyhint{font-family:var(--disp);font-size:clamp(8px,1vmin,9.5px);letter-spacing:.14em;color:var(--dim);
+    text-transform:uppercase;text-align:right;line-height:1.8;background:rgba(var(--panel),.8);
+    border-radius:10px;padding:8px 12px;backdrop-filter:blur(4px)}
+
+  /* level-change banner — never interrupts play */
+  #banner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;
+    pointer-events:none;opacity:0;padding:clamp(26px,5vmin,52px) clamp(40px,9vmin,96px);
+    background:radial-gradient(ellipse at center,rgba(3,5,14,.78) 0%,rgba(3,5,14,.5) 46%,rgba(3,5,14,0) 74%)}
+  #banner.show{animation:banner 3s cubic-bezier(.2,.7,.3,1) forwards}
+  @keyframes banner{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}
+    12%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    72%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.06)}}
+  #bnTop{font-family:var(--disp);font-size:clamp(10px,1.5vmin,13px);letter-spacing:.42em;color:var(--good);
+    text-transform:uppercase;margin-bottom:8px;text-shadow:0 2px 14px #000,0 0 6px rgba(0,0,0,.9)}
+  #bnMain{font-family:var(--disp);font-size:clamp(26px,6vmin,60px);font-weight:900;letter-spacing:.12em;
+    text-transform:uppercase;color:#fff;text-shadow:0 0 40px var(--acc),0 4px 20px #000,0 2px 8px rgba(0,0,0,.9)}
+  #bnSub{font-family:var(--disp);font-size:clamp(9px,1.3vmin,12px);letter-spacing:.3em;color:var(--acc);
+    text-transform:uppercase;margin-top:10px;text-shadow:0 2px 14px #000,0 0 6px rgba(0,0,0,.9)}
+
+  /* ---------------- overlays ---------------- */
+  .ovl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    pointer-events:auto;background:rgba(3,5,14,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    padding:clamp(16px,3vmin,30px);text-align:center}
+  .big{font-family:var(--disp);font-size:clamp(30px,8vmin,72px);font-weight:900;letter-spacing:.14em;
+    text-transform:uppercase;margin-bottom:8px}
+  .big.lose{background:linear-gradient(180deg,#fff,#ff4d78);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .statgrid{display:flex;gap:clamp(14px,3vmin,30px);flex-wrap:wrap;justify-content:center;
+    margin:clamp(12px,2vmin,18px) 0 clamp(18px,3.4vmin,28px)}
+  .statgrid div{min-width:clamp(76px,10vmin,100px)}
+  .statgrid .k{font-family:var(--disp);font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+  .statgrid .v{font-family:var(--disp);font-size:clamp(19px,3.2vmin,28px);font-weight:700}
+  .newrec{font-family:var(--disp);color:var(--gold);letter-spacing:.26em;font-size:clamp(9px,1.2vmin,11px);
+    text-transform:uppercase;margin-bottom:8px}
+
+  .help{max-width:min(660px,92vw);text-align:left;line-height:1.85;font-size:clamp(12px,1.5vmin,14px);color:#c6d3ec}
+  .help b{color:#fff}
+  .kbd{display:inline-block;min-width:24px;text-align:center;padding:2px 8px;border-radius:6px;border:1px solid var(--line);
+    background:rgba(255,255,255,.07);font-family:var(--disp);font-size:11px;color:#fff;margin:0 2px}
+  .help ul{margin:10px 0 16px 18px}
+  .help li{margin:5px 0}
+
+  /* ---------------- touch ---------------- */
+  #touch{position:absolute;inset:0;display:none;pointer-events:none}
+  #touch.on{display:block}
+  .tbtn{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));border-radius:50%;
+    border:1px solid var(--line);background:rgba(var(--panel),.6);color:var(--txt);
+    display:flex;align-items:center;justify-content:center;pointer-events:auto;backdrop-filter:blur(4px);
+    width:clamp(64px,11vmin,86px);height:clamp(64px,11vmin,86px);font-size:clamp(20px,3vmin,26px)}
+  .tbtn:active{background:rgba(0,190,255,.3)}
+  #tl{left:calc(18px + env(safe-area-inset-left))}
+  #tr{left:calc(104px + env(safe-area-inset-left))}
+  #tj{right:calc(18px + env(safe-area-inset-right));width:clamp(84px,14vmin,110px);height:clamp(84px,14vmin,110px);
+    font-family:var(--disp);font-size:clamp(11px,1.6vmin,14px);letter-spacing:.08em}
+
+  body.touch #keyhint{display:none}
+  body.touch .hudbottom{bottom:calc(112px + env(safe-area-inset-bottom))}
+  @media (max-width:640px){
+    .hudprog{top:auto;top:clamp(70px,11vmin,88px);width:min(340px,88vw)}
+    .stat span{width:52px}
+  }
+  @media (max-height:540px) and (orientation:landscape){
+    .hudprog{top:clamp(8px,1.4vmin,14px);width:min(260px,30vw)}
+    body.touch .hudbottom{bottom:calc(92px + env(safe-area-inset-bottom))}
+    .sub{margin-bottom:12px}
+  }
+
+  .fade{animation:fade .32s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .spin{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.15);border-top-color:var(--acc);
+    animation:sp .9s linear infinite;margin-bottom:18px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(120,190,255,.25);border-radius:8px}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="ui">
+
+  <!-- ============ HUD ============ -->
+  <div id="hud">
+    <div class="hudtop">
+      <div class="hbox"><div class="hlabel">Score</div><div class="hval" id="hScore">0</div></div>
+      <div class="hudprog">
+        <div class="pbar"><div id="pfill"></div></div>
+        <div class="hlabel" style="margin-top:7px" id="hLevel">Level 1 — Neon Cyber-Tunnel</div>
+      </div>
+      <div class="hbox" style="text-align:right"><div class="hlabel">Gems</div>
+        <div class="hval" id="hGems" style="color:var(--good)">0</div></div>
+    </div>
+
+    <div id="banner">
+      <div id="bnTop">Level Clear</div>
+      <div id="bnMain">Ice Nebula</div>
+      <div id="bnSub">Level 2</div>
+    </div>
+
+    <div class="hudbottom">
+      <div id="charchip"><i class="dot" id="cDot"></i><span id="cName">The Runner</span></div>
+      <div class="hbox" style="text-align:center"><div class="hlabel">Distance</div>
+        <div class="hval" id="hDist">0 m</div></div>
+      <div id="keyhint">A / D · Steer<br>Space · Jump<br>Space ×2 · Double Jump<br>F · Fullscreen<br>Esc · Pause</div>
+    </div>
+  </div>
+
+  <!-- ============ TOUCH ============ -->
+  <div id="touch"><div class="tbtn" id="tl">◀</div><div class="tbtn" id="tr">▶</div><div class="tbtn" id="tj">JUMP</div></div>
+
+  <!-- ============ LOADING ============ -->
+  <div class="screen" id="scLoad">
+    <div class="spin"></div>
+    <div class="sub" style="margin:0" id="loadTxt">Loading engine…</div>
+  </div>
+
+  <!-- ============ MENU ============ -->
+  <div class="screen hidden" id="scMenu">
+    <div class="topbar"><span>Gravity Tunnel</span>
+      <span style="display:flex;gap:10px;align-items:center">
+        <span class="gempill">◆ <b id="mGems">0</b> Gems</span>
+        <span class="iconbtn" id="bFsMenu" title="Fullscreen (F)">⛶</span>
+      </span></div>
+    <h1 class="title">RUN</h1>
+    <div class="sub">One continuous descent · Endless gravity</div>
+    <div class="row" style="flex-direction:column">
+      <button class="btn primary" id="bPlay">▶ Play</button>
+      <button class="btn" id="bChars">Characters</button>
+      <button class="btn" id="bHelp">How To Play</button>
+      <button class="btn ghost danger" id="bReset" style="margin-top:14px">Reset Progress</button>
+    </div>
+    <div id="noSave" class="sub hidden" style="margin:18px 0 0;color:#ff9bb0;letter-spacing:.14em;max-width:min(460px,90vw)">
+      ⚠ This browser is blocking local storage, so progress can’t be saved.<br>Try opening the game over http:// rather than as a local file.
+    </div>
+  </div>
+
+  <!-- ============ LEVEL SELECT ============ -->
+  <div class="screen hidden" id="scLevels">
+    <div class="topbar"><span>Start Point</span><span class="gempill">◆ <b id="lGems">0</b> Gems</span></div>
+    <div class="sect-title">Choose Your Start</div>
+    <div class="sect-sub">Levels run straight into each other — clear one and the next begins</div>
+    <div class="grid" id="lvlGrid"></div>
+    <div class="row">
+      <button class="btn ghost" id="bLvlBack">← Back</button>
+      <button class="btn ghost" id="bLvlChars">Characters →</button>
+    </div>
+  </div>
+
+  <!-- ============ CHARACTERS ============ -->
+  <div class="screen hidden" id="scChars">
+    <div class="topbar"><span>Runners</span><span class="gempill">◆ <b id="cGems">0</b> Gems</span></div>
+    <div class="sect-title">Characters</div>
+    <div class="sect-sub">Each runner rewrites the physics</div>
+    <div class="cards" id="charCards"></div>
+    <div class="row"><button class="btn ghost" id="bCharBack">← Back</button></div>
+  </div>
+
+  <!-- ============ HELP ============ -->
+  <div class="screen hidden" id="scHelp">
+    <div class="sect-title">How To Play</div>
+    <div class="sect-sub">Survive the tunnel</div>
+    <div class="help">
+      <p><b>You run down a hollow tunnel with no floor — only tiles.</b> Steer past the edge of a wall and gravity
+         rotates: that wall becomes your new floor. Levels flow straight into one another, so a run only ends when you do.</p>
+      <ul>
+        <li><span class="kbd">A</span><span class="kbd">D</span> or <span class="kbd">←</span><span class="kbd">→</span> — steer</li>
+        <li><span class="kbd">Space</span> / <span class="kbd">W</span> / <span class="kbd">↑</span> — jump. A single hop is short; <b>tap again in mid-air to double jump</b> for twice the height. Wide chasms need it.</li>
+        <li><span class="kbd">F</span> — fullscreen &nbsp;·&nbsp; <span class="kbd">Esc</span> / <span class="kbd">P</span> — pause</li>
+        <li><span class="kbd">R</span> — restart the level you are on</li>
+      </ul>
+      <p><b>Tiles:</b></p>
+      <ul>
+        <li><b>Standard</b> — solid ground.</li>
+        <li><b style="color:var(--acc2)">Crumbling</b> — cracked and glowing; collapses 0.5s after you touch it.</li>
+        <li><b style="color:var(--good)">Boost</b> — pads that slingshot you forward.</li>
+        <li><b style="color:var(--gold)">◆ Gems</b> — currency. Spend them to unlock runners early.</li>
+      </ul>
+      <p><b>There is no coming back from the void.</b> Step off the tiles and you are gone — and stepping off does not grant you a mid-air jump, so read the tunnel ahead, not the floor under your feet.</p>
+      <p>Falling only costs you the level you are on: you restart at the top of it, keeping every gem and unlock you have earned.</p>
+    </div>
+    <div class="row" style="margin-top:22px"><button class="btn ghost" id="bHelpBack">← Back</button></div>
+  </div>
+
+  <!-- ============ PAUSE ============ -->
+  <div class="ovl hidden" id="ovPause">
+    <div class="big">Paused</div>
+    <div class="sub" id="pauseSub">Level 1</div>
+    <div class="row" style="flex-direction:column">
+      <button class="btn primary" id="bResume">Resume</button>
+      <button class="btn" id="bRetry">Restart This Level</button>
+      <button class="btn ghost" id="bFsPause">Toggle Fullscreen</button>
+      <button class="btn ghost" id="bQuit">Quit To Menu</button>
+    </div>
+  </div>
+
+  <!-- ============ GAME OVER ============ -->
+  <div class="ovl hidden" id="ovDead">
+    <div class="big lose">Into The Void</div>
+    <div class="newrec hidden" id="dRec">★ Best Run Yet</div>
+    <div class="sub" id="deadSub">You left the tunnel</div>
+    <div class="statgrid">
+      <div><div class="k">Score</div><div class="v" id="dScore">0</div></div>
+      <div><div class="k">Reached</div><div class="v" id="dLevel">1</div></div>
+      <div><div class="k">Distance</div><div class="v" id="dDist">0m</div></div>
+      <div><div class="k">Gems</div><div class="v" id="dGems" style="color:var(--good)">0</div></div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="bDeadRetry">↻ Run Again &nbsp;<span style="opacity:.55">[R]</span></button>
+      <button class="btn ghost" id="bDeadMenu">Change Start</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ---------------------------------------------------------------------------
+   Three.js loader with CDN fallbacks (works from file:// too)
+--------------------------------------------------------------------------- */
+(function(){
+  var CDNS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  ];
+  var i = 0;
+  function next(){
+    if (i >= CDNS.length){
+      document.getElementById('loadTxt').textContent = 'Could not load Three.js — check your internet connection.';
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = CDNS[i++];
+    s.onload = function(){ if (window.THREE) BOOT(); else next(); };
+    s.onerror = next;
+    document.head.appendChild(s);
+  }
+  next();
+})();
+
+/* =========================================================================
+   GAME
+   ========================================================================= */
+function BOOT(){
+'use strict';
+
+/* ------------------------------- helpers ------------------------------- */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const lerp  = (a,b,t) => a + (b-a)*t;
+const damp  = (a,b,rate,dt) => lerp(a,b,1 - Math.exp(-rate*dt));
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ------------------------------- storage ------------------------------- */
+const SAVE_KEY = 'runrunrun.save.v2';
+const DEFAULT_SAVE = { gems:0, unlockedLevel:1, chars:['runner'], selected:'runner',
+                       best:{}, bestRun:0, bestLevel:1, runs:0 };
+const OLD_KEYS = ['runrunrun.save.v1'];
+let storageOk = true;
+let save = load();
+
+function load(){
+  try{
+    let raw = localStorage.getItem(SAVE_KEY);
+    if(!raw){
+      /* carry progress forward from an earlier build rather than orphaning it */
+      for(const k of OLD_KEYS){
+        const old = localStorage.getItem(k);
+        if(old){ raw = old; try{ localStorage.setItem(SAVE_KEY, old); }catch(e){} break; }
+      }
+    }
+    if(!raw) return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+    const s = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SAVE)), JSON.parse(raw));
+    if(!Array.isArray(s.chars) || !s.chars.length) s.chars = ['runner'];
+    if(typeof s.best !== 'object' || !s.best) s.best = {};
+    s.gems = Math.max(0, s.gems|0);
+    s.unlockedLevel = clamp(s.unlockedLevel|0, 1, 99);
+    return s;
+  }catch(e){ storageOk = false; return JSON.parse(JSON.stringify(DEFAULT_SAVE)); }
+}
+function persist(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); storageOk = true; }
+  catch(e){ storageOk = false; }
+}
+/* prove the browser will actually keep what we write — if not, say so rather
+   than silently losing every run (some browsers block storage on file:// URLs) */
+(function(){
+  try{
+    localStorage.setItem(SAVE_KEY+'.probe','1');
+    storageOk = localStorage.getItem(SAVE_KEY+'.probe') === '1';
+    localStorage.removeItem(SAVE_KEY+'.probe');
+  }catch(e){ storageOk = false; }
+})();
+
+/* -------------------------------- audio -------------------------------- */
+const Sfx = (()=>{
+  let ctx=null, master=null;
+  function init(){ if(ctx) return;
+    try{ ctx = new (window.AudioContext||window.webkitAudioContext)();
+         master = ctx.createGain(); master.gain.value = 0.2; master.connect(ctx.destination); }
+    catch(e){ ctx=null; } }
+  function tone(f,d,type,v,slide){
+    if(!ctx) return; if(ctx.state==='suspended') ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(f, ctx.currentTime);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,slide), ctx.currentTime+d);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(v||0.5, ctx.currentTime+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+d);
+    o.connect(g); g.connect(master); o.start(); o.stop(ctx.currentTime+d+0.03);
+  }
+  return { init,
+    gem(){ tone(880,.10,'triangle',.38,1500); },
+    jump(){ tone(300,.13,'sine',.32,620); },
+    jump2(){ tone(520,.16,'triangle',.34,1080); },
+    land(){ tone(150,.07,'sine',.2,90); },
+    boost(){ tone(260,.32,'sawtooth',.26,900); },
+    crumble(){ tone(120,.2,'square',.1,55); },
+    die(){ tone(500,.55,'sawtooth',.4,40); setTimeout(()=>tone(180,.7,'sine',.25,32),60); },
+    clear(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.26,'triangle',.3),i*95)); },
+    turn(){ tone(500,.12,'sine',.13,760); },
+    ui(){ tone(660,.05,'square',.09); },
+    buy(){ [660,880,1180].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.28),i*80)); } };
+})();
+
+/* ------------------------------- constants ----------------------------- */
+const LANES = 4, LANE_W = 3.2, HALF = LANE_W*LANES/2, TILE_LEN = 3.2, TILE_TH = 0.5;
+const LANE_X = []; for(let i=0;i<LANES;i++) LANE_X.push(-HALF + LANE_W*(i+0.5));
+
+const T_STD = 0, T_CRUMBLE = 1, T_BOOST = 2;
+const CRUMBLE_DELAY = 0.5;
+const VOID_DEATH  = -6;      /* fall this far below the floor plane and the run is over */
+const VOID_LOCK   = -0.85;   /* past here you can no longer be caught by a tile         */
+const COYOTE = 0.11, JUMP_BUFFER = 0.14, STEER_SPEED = 11.5;
+/* A single hop is deliberately short — just enough to clear a one-row gap.
+   Tap again in mid-air for the second jump: the same impulse re-applied at the
+   apex lands you at exactly twice the height, and is what wide chasms need. */
+const JUMP_V = 13.2, MAX_JUMPS = 2;
+const TOTAL_LEVELS = 12;
+const RING_ROWS = 7;         /* fully solid rows at each end so hand-offs are always safe */
+const BLEND_ROWS = 26;       /* how long the biome cross-fade takes                       */
+
+const ZAXIS = new THREE.Vector3(0,0,1);
+
+/* -------------------------------- themes ------------------------------- */
+const THEMES = [
+  { name:'Neon Cyber-Tunnel', short:'Neon',
+    bgTop:0x2c0a52, bgBot:0x03040f, fog:0x0a0620, fogNear:22, fogFar:150,
+    tile:0xffffff, tileEmis:0x2b1470, tileEmisI:1.15,
+    crum:0x3a1032, crumEmis:0xff2bd6, crumEmisI:1.70,
+    boost:0x0a2b2b, boostEmis:0x00ffc8, boostEmisI:1.3,
+    edge:0x00e5ff, gem:0x00ffd5, gate:0xff2bd6,
+    amb:0x5a36cc, ambI:0.30, dir:0x9ec6ff, dirI:0.32, pt:0xff2bd6, ptI:1.3,
+    star:0x9fdcff, starSize:0.9, tileRough:0.55, tileMetal:0.2,
+    mote:{ color:0x66e0ff, size:0.30, drift:[0,0,26], swirl:0.5, n:340 },
+    prop:{ kind:'panel', color:0x1a0f3a, emis:0x00e5ff, ring:0x00e5ff, ringBar:0.30 } },
+
+  { name:'Ice Nebula', short:'Ice',
+    bgTop:0xdff2ff, bgBot:0x14456f, fog:0xa9cfe6, fogNear:30, fogFar:160,
+    tile:0xffffff, tileEmis:0x2f7fb5, tileEmisI:0.55,
+    crum:0x5d84a0, crumEmis:0x1f5f9f, crumEmisI:1.30,
+    boost:0xeafdff, boostEmis:0x00d5ff, boostEmisI:1.2,
+    edge:0x00c2e8, gem:0x00e5ff, gate:0x00d5ff,
+    amb:0xd6ecff, ambI:0.40, dir:0xffffff, dirI:0.58, pt:0x6fc9ff, ptI:1.0,
+    star:0xffffff, starSize:1.15, tileRough:0.35, tileMetal:0.1,
+    mote:{ color:0xffffff, size:0.34, drift:[1.2,-3.4,18], swirl:1.4, n:420 },
+    prop:{ kind:'shard', color:0xbfe4f5, emis:0x2f9fd0, ring:0x8ff0ff, ringBar:0.42 } },
+
+  { name:'Volcanic Void', short:'Volcanic',
+    bgTop:0x4a1206, bgBot:0x090302, fog:0x2a0a04, fogNear:20, fogFar:138,
+    tile:0xffffff, tileEmis:0xff3a00, tileEmisI:1.45,
+    crum:0x2c0f07, crumEmis:0xff7a1a, crumEmisI:1.75,
+    boost:0x36180a, boostEmis:0xffd000, boostEmisI:1.35,
+    edge:0xff5a1e, gem:0xffc23a, gate:0xffb020,
+    amb:0x6b2a12, ambI:0.32, dir:0xffb27a, dirI:0.40, pt:0xff4400, ptI:1.4,
+    star:0xffb27a, starSize:1.0, tileRough:0.85, tileMetal:0.15,
+    mote:{ color:0xff8a2a, size:0.28, drift:[0.6,4.2,14], swirl:1.1, n:460 },
+    prop:{ kind:'rock', color:0x241b17, emis:0xff3c00, ring:0xff5a1e, ringBar:0.5 } },
+
+  { name:'Ancient Temple Space', short:'Temple',
+    bgTop:0x7a5416, bgBot:0x120c04, fog:0x2e2109, fogNear:26, fogFar:165,
+    tile:0xffffff, tileEmis:0xffc861, tileEmisI:0.65,
+    crum:0x5a4c34, crumEmis:0xd08a20, crumEmisI:1.25,
+    boost:0xffe08a, boostEmis:0xffb830, boostEmisI:1.15,
+    edge:0xffd77a, gem:0xfff0a0, gate:0xffe6a0,
+    amb:0xffd9a0, ambI:0.34, dir:0xffe8b0, dirI:0.48, pt:0xffb03a, ptI:1.2,
+    star:0xffe6b0, starSize:1.0, tileRough:0.6, tileMetal:0.5,
+    mote:{ color:0xffd98a, size:0.26, drift:[0.4,0.7,10], swirl:0.6, n:300 },
+    prop:{ kind:'pillar', color:0x8a6c2e, emis:0x6b4a12, ring:0xffd77a, ringBar:0.46 } }
+];
+
+/* ---- CSS palette derived from the live theme, so the UI wears the biome ---- */
+const _cA = new THREE.Color(), _cB = new THREE.Color(), _cT = new THREE.Color();
+const WHITE = new THREE.Color(0xffffff), SLATE = new THREE.Color(0x93a6c8);
+function css(c){ return 'rgb('+Math.round(c.r*255)+','+Math.round(c.g*255)+','+Math.round(c.b*255)+')'; }
+function applyPalette(thA, thB, t){
+  const R = document.documentElement.style;
+  _cA.setHex(thA.edge); _cB.setHex(thB.edge);
+  const acc = _cA.clone().lerp(_cB, t);
+  _cA.setHex(thA.gem);  _cB.setHex(thB.gem);
+  const acc2 = _cA.clone().lerp(_cB, t);
+  _cA.setHex(thA.bgBot);_cB.setHex(thB.bgBot);
+  const pan = _cA.clone().lerp(_cB, t).lerp(new THREE.Color(0x000000), 0.28);
+  const txt = acc.clone().lerp(WHITE, 0.74);
+  const dim = acc.clone().lerp(SLATE, 0.45).lerp(WHITE, 0.30);
+  R.setProperty('--acc',  css(acc));
+  R.setProperty('--acc2', css(acc2));
+  R.setProperty('--txt',  css(txt));
+  R.setProperty('--dim',  css(dim));
+  R.setProperty('--panel', Math.round(pan.r*255)+','+Math.round(pan.g*255)+','+Math.round(pan.b*255));
+  R.setProperty('--line', 'rgba('+Math.round(acc.r*255)+','+Math.round(acc.g*255)+','+Math.round(acc.b*255)+',.32)');
+}
+
+/* ------------------------- procedural tile skins -----------------------
+   Each theme paints its own tile surface: a colour map plus a matching
+   emissive mask, so only the gridlines / veins / inlays glow and the base
+   material keeps its character (charcoal stays charcoal).               */
+function makeCanvas(S){ const c = document.createElement('canvas'); c.width = c.height = S; return c; }
+function tex(canvas){
+  const t = new THREE.CanvasTexture(canvas);
+  if(THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4; return t;
+}
+function branch(ctx,x,y,ang,len,w,depth,rnd){
+  if(depth<=0||len<2.5) return;
+  const nx=x+Math.cos(ang)*len, ny=y+Math.sin(ang)*len;
+  ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(nx,ny); ctx.stroke();
+  branch(ctx,nx,ny,ang+(rnd()-0.5)*1.1,len*0.72,w*0.66,depth-1,rnd);
+  if(rnd()<0.62) branch(ctx,nx,ny,ang+(rnd()-0.5)*1.7,len*0.55,w*0.5,depth-1,rnd);
+}
+function tileSkin(ti){
+  const S=128, cm=makeCanvas(S), ce=makeCanvas(S);
+  const a=cm.getContext('2d'), e=ce.getContext('2d');
+  const rnd=mulberry32(1234+ti*77);
+  e.fillStyle='#000'; e.fillRect(0,0,S,S);
+
+  if(ti===0){                                   /* neon: glowing inset gridline */
+    a.fillStyle='#14142f'; a.fillRect(0,0,S,S);
+    a.strokeStyle='#242463'; a.lineWidth=6; a.strokeRect(9,9,S-18,S-18);
+    e.strokeStyle='#fff'; e.lineWidth=5; e.strokeRect(9,9,S-18,S-18);
+    e.strokeStyle='rgba(255,255,255,.35)'; e.lineWidth=2; e.strokeRect(20,20,S-40,S-40);
+
+  } else if(ti===1){                            /* ice: frosted, crackled */
+    const g=a.createLinearGradient(0,0,S,S);
+    g.addColorStop(0,'#cfe8f6'); g.addColorStop(1,'#9dc2dc');
+    a.fillStyle=g; a.fillRect(0,0,S,S);
+    a.lineCap=e.lineCap='round';
+    a.strokeStyle='rgba(255,255,255,.75)'; e.strokeStyle='rgba(255,255,255,.85)';
+    for(let i=0;i<5;i++){ const x=rnd()*S, y=rnd()*S, ang=rnd()*6.28;
+      branch(a,x,y,ang,16,2.2,3,mulberry32(i*13+1));
+      branch(e,x,y,ang,16,1.8,3,mulberry32(i*13+1)); }
+    a.strokeStyle='rgba(120,160,190,.5)'; a.lineWidth=4; a.strokeRect(6,6,S-12,S-12);
+
+  } else if(ti===2){                            /* volcanic: basalt + magma veins */
+    a.fillStyle='#191412'; a.fillRect(0,0,S,S);
+    for(let i=0;i<900;i++){ const v=18+rnd()*26;
+      a.fillStyle='rgb('+(v+6|0)+','+(v|0)+','+(v-3|0)+')'; a.fillRect(rnd()*S,rnd()*S,2,2); }
+    a.lineCap=e.lineCap='round';
+    for(let i=0;i<4;i++){ const x=rnd()*S,y=rnd()*S,ang=rnd()*6.28,sd=i*31+5;
+      a.strokeStyle='#ff5a12'; branch(a,x,y,ang,22,4.5,4,mulberry32(sd));
+      e.strokeStyle='#fff';    branch(e,x,y,ang,22,4.0,4,mulberry32(sd));
+      e.strokeStyle='rgba(255,255,255,.3)'; branch(e,x,y,ang,22,9,4,mulberry32(sd)); }
+
+  } else {                                      /* temple: stone + gold inlay */
+    a.fillStyle='#7d6129'; a.fillRect(0,0,S,S);
+    for(let i=0;i<700;i++){ const v=90+rnd()*45;
+      a.fillStyle='rgba('+(v|0)+','+(v*0.79|0)+','+(v*0.36|0)+',.6)'; a.fillRect(rnd()*S,rnd()*S,3,3); }
+    const inlay=(c,col,lw)=>{ c.strokeStyle=col; c.lineWidth=lw;
+      c.strokeRect(14,14,S-28,S-28);
+      c.beginPath();
+      c.moveTo(14,40); c.lineTo(40,14); c.moveTo(S-40,14); c.lineTo(S-14,40);
+      c.moveTo(14,S-40); c.lineTo(40,S-14); c.moveTo(S-40,S-14); c.lineTo(S-14,S-40); c.stroke();
+      c.beginPath(); c.moveTo(S/2,42); c.lineTo(S-42,S/2); c.lineTo(S/2,S-42); c.lineTo(42,S/2);
+      c.closePath(); c.stroke(); };
+    inlay(a,'#e6c268',5); inlay(e,'#ffffff',4);
+  }
+  return { map: tex(cm), emissiveMap: tex(ce) };
+}
+function crackSkin(){
+  const S=128, ce=makeCanvas(S), e=ce.getContext('2d');
+  e.fillStyle='#000'; e.fillRect(0,0,S,S);
+  e.strokeStyle='#fff'; e.lineCap='round';
+  for(let i=0;i<3;i++) branch(e,S/2,S/2,i*2.1+0.4,26,5,4,mulberry32(i*17+3));
+  e.strokeStyle='rgba(255,255,255,.4)'; e.lineWidth=4; e.strokeRect(8,8,S-16,S-16);
+  return tex(ce);
+}
+
+/* ------------------------------ characters ----------------------------- */
+const CHARS = [
+  { id:'runner', name:'The Runner', icon:'🏃',
+    desc:'The all-rounder. Balanced speed, a dependable jump and honest gravity. Perfect for learning a tunnel.',
+    color:0x00e5ff, trail:0x00ffc8, css:'#00e5ff',
+    speed:1.00, jump:1.00, grav:1.00, steer:1.00, slip:0, shape:'runner', unlockLevel:1, cost:0 },
+  { id:'floater', name:'The Floater', icon:'🎈',
+    desc:'Slow forward, but launches high and hangs in low gravity. Long air time turns big gaps into nothing.',
+    color:0xb15cff, trail:0xff7ae5, css:'#b15cff',
+    speed:0.82, jump:1.36, grav:0.54, steer:1.05, slip:0, shape:'floater', unlockLevel:3, cost:500 },
+  { id:'skater', name:'The Skater', icon:'🛹',
+    desc:'Blistering top speed and long, flat jumps — but the steering slides. Momentum is your friend and your killer.',
+    color:0xff8a1e, trail:0xffd84d, css:'#ff8a1e',
+    speed:1.27, jump:1.14, grav:1.00, steer:1.30, slip:1, shape:'skater', unlockLevel:6, cost:1000 }
+];
+const charById = id => CHARS.find(c=>c.id===id) || CHARS[0];
+const charUnlocked = c => c.cost===0 || save.chars.indexOf(c.id)>=0 || save.unlockedLevel>=c.unlockLevel;
+
+/* -------------------------------- levels ------------------------------- */
+/* longest single-jump touchdown, in rows, across every character at this speed */
+function maxSingleJumpRows(speed){
+  let m = 0;
+  for(const c of CHARS){
+    const v = JUMP_V*c.jump, g = 56*c.grav;
+    m = Math.max(m, (speed*c.speed) * (2*v/g) / TILE_LEN);
+  }
+  return m;
+}
+function levelDef(n){
+  const k = Math.max(0, n-1);
+  const speed = Math.min(31, 15.5 + k*0.95);
+  const landRows = Math.ceil(maxSingleJumpRows(speed)) + 2;
+  return {
+    landRows,
+    n, theme:(k % THEMES.length),
+    rows:   Math.round(104 + Math.min(k,16)*15),
+    speed:  speed,
+    fill:   Math.max(0.14, 0.60 - k*0.036),
+    crumble:Math.min(0.44, 0.06 + k*0.034),
+    boost:  Math.min(0.11, 0.045 + k*0.005),
+    gem:    0.30,
+    turn:   Math.min(0.30, 0.12 + k*0.019),
+    gateEvery: Math.max(17, 30-k),
+    gap:    Math.min(0.26, 0.05 + k*0.019),
+    gap2:   Math.max(0, Math.min(0.55, (k-2)*0.06)),
+    props:  0.55 + Math.min(0.35, k*0.03)
+  };
+}
+
+/* =========================================================================
+   LEVEL GENERATION
+   ========================================================================= */
+function generateLevel(def, startFace, startLane){
+  const rnd  = mulberry32(0x9E3779B9 ^ (def.n*7919) ^ (startFace*131));
+  const rows = def.rows;
+
+  const grid = new Array(rows);
+  for(let r=0;r<rows;r++){
+    grid[r] = [new Array(LANES),new Array(LANES),new Array(LANES),new Array(LANES)];
+    for(let f=0;f<4;f++) for(let l=0;l<LANES;l++) grid[r][f][l] = null;
+  }
+
+  const tiles=[], gems=[], props=[];
+  const blockedRows = new Set();
+  const blockedFace = new Set();
+  const laneMask    = new Map();
+  const onPath      = new Set();
+
+  const key = (r,f,l)=> r+'|'+f+'|'+l;
+  const fk  = (r,f)=> r+'|'+faceMod(f);
+  function allowed(r,f,l){
+    if(blockedRows.has(r)) return false;
+    const k = fk(r,f);
+    if(blockedFace.has(k)) return false;
+    if(laneMask.has(k) && !laneMask.get(k).has(l)) return false;
+    return true;
+  }
+  function rowEmpty(r){
+    if(r<0||r>=rows) return false;
+    for(let f=0;f<4;f++) for(let l=0;l<LANES;l++) if(grid[r][f][l]) return false;
+    return true;
+  }
+  function put(r,f,l,type){
+    if(r<0||r>=rows) return null;
+    f = faceMod(f);
+    if(grid[r][f][l]) return grid[r][f][l];
+    const t = { row:r, face:f, lane:l, type:type, idx:-1, state:0, timer:0, fall:0, tumble:0, gr:0, seg:null };
+    grid[r][f][l] = t; tiles.push(t); return t;
+  }
+  function pathType(r){
+    if(r < RING_ROWS+2) return T_STD;
+    const x = rnd();
+    if(x < def.boost) return T_BOOST;
+    if(x < def.boost + def.crumble) return T_CRUMBLE;
+    return T_STD;
+  }
+  function putPath(r,f,l){
+    if(r<0||r>=rows) return;
+    if(put(r,f,l,pathType(r))) onPath.add(key(r,faceMod(f),l));
+  }
+
+  /* ---- solid hand-off rings at both ends: whatever wall you arrive on,
+          there is ground under you through the seam ---- */
+  function solidRing(r){
+    if(r<0||r>=rows) return;
+    for(let f=0;f<4;f++) for(let l=0;l<LANES;l++){ put(r,f,l,T_STD); onPath.add(key(r,f,l)); }
+  }
+  for(let r=0;r<RING_ROWS;r++) solidRing(r);
+  for(let r=rows-RING_ROWS;r<rows;r++) solidRing(r);
+
+  /* ---- guaranteed route ---- */
+  let face = faceMod(startFace), lane = clamp(startLane|0,0,LANES-1), r = 0;
+  let sinceEvent = 0, sinceGate = 0;
+  const gapRows = [];
+
+  /* A gravity gate: walk out to a corner, then delete the wall you were
+     running on. The only way on is around the edge — which rotates gravity. */
+  function gravityGate(){
+    const goRight = rnd() < 0.5;
+    const stepL = goRight ? 1 : -1;
+    const edge  = goRight ? LANES-1 : 0;
+    let guard = 0;
+    while(lane !== edge && guard++ < LANES+1){
+      const nl = lane + stepL;
+      putPath(r,face,lane); putPath(r,face,nl); putPath(r+1,face,nl);
+      lane = nl; r++;
+    }
+    putPath(r,face,lane);
+    const nf = faceMod(face + stepL), nl = goRight ? 0 : LANES-1;
+    const TAPER = 8;
+    for(let i=0;i<=TAPER+2;i++) putPath(r+i, nf, nl);
+    /* the old wall dies as a diagonal — far lanes first — so the vanishing
+       floor funnels you toward the corner instead of dropping out from under you */
+    for(let i=1;i<=TAPER;i++){
+      const within = Math.max(0,(LANES-1) - Math.floor((i-1)*(LANES-1)/(TAPER-1)));
+      const surv = new Set();
+      for(let l2=0;l2<LANES;l2++) if(Math.abs(l2-edge) <= within) surv.add(l2);
+      laneMask.set(fk(r+i,face), surv);
+      put(r+i, face, edge, T_STD);
+    }
+    for(let i=TAPER+1;i<=TAPER+7;i++) blockedFace.add(fk(r+i,face));
+    face = nf; lane = nl; r += TAPER-1;
+    sinceEvent = 0; sinceGate = 0;
+  }
+
+  const SAFE_LO = RING_ROWS + 6, SAFE_HI = rows - RING_ROWS - 10;
+  while(r < rows){
+    putPath(r,face,lane);
+    sinceEvent++; sinceGate++;
+
+    if(r > SAFE_LO+6 && r < SAFE_HI-24 && sinceGate >= def.gateEvery){ gravityGate(); continue; }
+
+    if(r > SAFE_LO && r < SAFE_HI && sinceEvent > 3 && rnd() < def.gap){
+      const width = 1 + (rnd() < def.gap2 ? 1 : 0);
+      let clean = true;
+      for(let g=1;g<=width;g++) if(!rowEmpty(r+g)) clean = false;
+      if(clean){
+        for(let g=1;g<=width;g++){ blockedRows.add(r+g); gapRows.push({row:r+g,face,lane,i:g,w:width}); }
+        r += width+1;
+        /* Jump impulse is fixed, so the faster the level — and the floatier the
+           character — the further downrange you touch down. The Floater's single
+           hop spans ~9 rows late on. Since crossing a chasm forces a jump, the
+           landing strip must be long enough to catch the longest single jump of
+           any character, or that character sails clean over it into the void. */
+        for(let i=0;i<=def.landRows+width;i++) putPath(r+i, face, lane);
+        sinceEvent = 0; r += 1; continue;
+      }
+    }
+
+    if(r > SAFE_LO && r < SAFE_HI-4 && sinceEvent > 2 && rnd() < def.turn){
+      const dir = rnd()<0.5 ? -1 : 1;
+      let nf = face, nl = lane+dir;
+      if(nl >= LANES){ nf = faceMod(face+1); nl = 0; }
+      else if(nl < 0){ nf = faceMod(face-1); nl = LANES-1; }
+      putPath(r,nf,nl); putPath(r+1,face,lane); putPath(r+1,nf,nl); putPath(r+2,nf,nl);
+      face = nf; lane = nl; r += 2; sinceEvent = 0; continue;
+    }
+    r++;
+  }
+
+  /* ---- filler: alternate routes and tunnel body ---- */
+  for(let rr=0; rr<rows; rr++){
+    if(blockedRows.has(rr)) continue;
+    for(let f=0;f<4;f++) for(let l=0;l<LANES;l++){
+      if(grid[rr][f][l]) continue;
+      if(!allowed(rr,f,l)) continue;
+      if(rnd() > def.fill) continue;
+      let type = T_STD; const x = rnd();
+      if(x < def.crumble*0.75) type = T_CRUMBLE;
+      else if(x < def.crumble*0.75 + def.boost*0.5) type = T_BOOST;
+      put(rr,f,l,type);
+    }
+  }
+
+  /* ---- gems ---- */
+  const seen = new Set();
+  function addGem(row,f,l,h){
+    if(row<0||row>=rows) return;
+    const k = key(row,faceMod(f),l);
+    if(seen.has(k)) return; seen.add(k);
+    gems.push({ row, face:faceMod(f), lane:l, h, idx:-1, taken:false, spin:rnd()*6.283, gr:0 });
+  }
+  for(const g of gapRows) addGem(g.row, g.face, g.lane, g.w===1 ? 1.9 : (g.i===1 ? 1.9 : 2.9));
+  onPath.forEach(k=>{ const p=k.split('|'); if(rnd()<def.gem) addGem(+p[0],+p[1],+p[2],1.5); });
+  let cl = 12;
+  while(cl < rows-8){
+    if(rnd() < 0.42){
+      const f=(rnd()*4)|0, l=(rnd()*LANES)|0;
+      for(let i=0;i<4;i++) if(grid[cl+i] && grid[cl+i][f][l]) addGem(cl+i,f,l,1.5);
+    }
+    cl += 6 + ((rnd()*10)|0);
+  }
+
+  /* ---- environment props: arches through the tunnel, debris beyond it ---- */
+  let pr = 8;
+  while(pr < rows-6){
+    if(rnd() < 0.5) props.push({ kind:'ring', row:pr, scale:0.85+rnd()*0.4, rot:rnd()*6.283 });
+    pr += 26 + ((rnd()*26)|0);
+  }
+  for(let rr=4; rr<rows-4; rr+=2){
+    if(rnd() > def.props*0.5) continue;
+    const ang = rnd()*6.283;
+    /* kept well clear of the tunnel shell so nothing ever intrudes on the playfield */
+    const rad = HALF + 9 + rnd()*26;
+    props.push({ kind:'debris', row:rr + rnd()*2, ang, rad,
+                 scale:0.5+rnd()*1.3, rot:rnd()*6.283, tilt:rnd()*6.283 });
+  }
+
+  return { def, rows, grid, tiles, gems, props, endFace:faceMod(face), endLane:lane };
+}
+
+/* =========================================================================
+   RENDERER / SCENE
+   ========================================================================= */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+if('outputEncoding' in renderer && THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 3000);
+let baseFov = 70;
+
+const tunnel = new THREE.Group();
+scene.add(tunnel);
+
+const ambient  = new THREE.AmbientLight(0xffffff, 0.5);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.5); dirLight.position.set(0.5,1,0.4);
+const heroLight= new THREE.PointLight(0xffffff, 1.4, 32, 2);
+scene.add(ambient, dirLight);
+tunnel.add(heroLight);
+
+/* gradient sky */
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(1200, 24, 16),
+  new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false,
+    uniforms:{ top:{value:new THREE.Color(0x2c0a52)}, bot:{value:new THREE.Color(0x03040f)} },
+    vertexShader:'varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:'uniform vec3 top; uniform vec3 bot; varying vec3 vP; void main(){ float h=clamp(vP.y*0.5+0.5,0.0,1.0); gl_FragColor=vec4(mix(bot,top,pow(h,0.85)),1.0); }' })
+);
+sky.frustumCulled = false; scene.add(sky);
+
+/* deep starfield */
+const STAR_COUNT = 1400, STAR_SPAN = 700;
+const starGeo = new THREE.BufferGeometry();
+{ const p = new Float32Array(STAR_COUNT*3);
+  for(let i=0;i<STAR_COUNT;i++){ const a=Math.random()*6.283, rad=26+Math.pow(Math.random(),0.6)*190;
+    p[i*3]=Math.cos(a)*rad; p[i*3+1]=Math.sin(a)*rad; p[i*3+2]=-Math.random()*STAR_SPAN; }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(p,3)); }
+const starMat = new THREE.PointsMaterial({ size:1, sizeAttenuation:true, transparent:true, opacity:.9,
+  depthWrite:false, blending:THREE.AdditiveBlending, color:0xffffff, fog:false });
+const stars = new THREE.Points(starGeo, starMat); stars.frustumCulled = false; tunnel.add(stars);
+
+/* near-field motes — snow, embers, sparks, dust: the biome's weather */
+const MOTE_MAX = 480, MOTE_SPAN = 190;
+const moteGeo = new THREE.BufferGeometry();
+const motePos = new Float32Array(MOTE_MAX*3);
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos,3));
+const moteMat = new THREE.PointsMaterial({ size:.3, sizeAttenuation:true, transparent:true, opacity:.85,
+  depthWrite:false, blending:THREE.AdditiveBlending, color:0xffffff });
+const motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false; tunnel.add(motes);
+function seedMotes(){
+  for(let i=0;i<MOTE_MAX;i++){
+    const a=Math.random()*6.283, rad=2+Math.random()*(HALF*2.4);
+    motePos[i*3]=Math.cos(a)*rad; motePos[i*3+1]=Math.sin(a)*rad;
+    motePos[i*3+2]=-Math.random()*MOTE_SPAN;
+  }
+  moteGeo.attributes.position.needsUpdate = true;
+}
+seedMotes();
+
+/* =========================================================================
+   PLAYER
+   ========================================================================= */
+const playerGroup = new THREE.Group(); tunnel.add(playerGroup);
+
+const TRAIL_N = 44;
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N*3),3));
+trailGeo.setAttribute('color',    new THREE.BufferAttribute(new Float32Array(TRAIL_N*3),3));
+const trailMat = new THREE.PointsMaterial({ size:.26, sizeAttenuation:true, vertexColors:true,
+  transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending });
+const trail = new THREE.Points(trailGeo, trailMat); trail.frustumCulled = false; tunnel.add(trail);
+const trailBuf = [];
+
+let playerMesh = null, playerGlow = null, djRing = null;
+const DJ_TIME = 0.4; let djT = 0;
+
+function buildPlayer(ch){
+  while(playerGroup.children.length){
+    const c = playerGroup.children[0];
+    c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); });
+    playerGroup.remove(c);
+  }
+  const mat = new THREE.MeshStandardMaterial({ color:ch.color, emissive:ch.color, emissiveIntensity:.75,
+    roughness:.25, metalness:.5 });
+  const acc = new THREE.MeshBasicMaterial({ color:ch.trail });
+  const g = new THREE.Group();
+  if(ch.shape==='runner'){
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.82,1.05,.82),mat); body.position.y=.05;
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.36,18,14),mat); head.position.y=.86;
+    const vis =new THREE.Mesh(new THREE.BoxGeometry(.62,.14,.1),acc);  vis.position.set(0,.9,-.34);
+    g.add(body,head,vis);
+  } else if(ch.shape==='floater'){
+    const body=new THREE.Mesh(new THREE.OctahedronGeometry(.78,0),mat); body.position.y=.35;
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.07,8,24),acc); ring.rotation.x=Math.PI/2; ring.position.y=.35;
+    const core=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),acc); core.position.y=.35;
+    g.add(body,ring,core);
+  } else {
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.72,.95,.72),mat); body.position.y=.30;
+    const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,0),mat); head.position.y=1.02;
+    const brd =new THREE.Mesh(new THREE.BoxGeometry(1.05,.13,1.85),acc); brd.position.y=-.24;
+    g.add(body,head,brd);
+  }
+  playerMesh = g; playerGroup.add(g);
+  playerGlow = new THREE.PointLight(ch.trail, .85, 13, 2); playerGlow.position.y = .6;
+  playerGroup.add(playerGlow);
+
+  /* shockwave ring that pops on the second jump */
+  djRing = new THREE.Mesh(new THREE.TorusGeometry(.5,.055,8,22),
+    new THREE.MeshBasicMaterial({ color:ch.trail, transparent:true, opacity:0,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+  djRing.rotation.x = Math.PI/2; djRing.position.y = .45; djRing.visible = false;
+  playerGroup.add(djRing);
+  djT = 0;
+
+  const cA=new THREE.Color(ch.trail), cB=new THREE.Color(ch.color);
+  const col = trailGeo.attributes.color.array;
+  for(let i=0;i<TRAIL_N;i++){
+    const t=1-i/TRAIL_N, f=t*t*t*0.7;
+    const c=cA.clone().lerp(cB,i/TRAIL_N);
+    col[i*3]=c.r*f; col[i*3+1]=c.g*f; col[i*3+2]=c.b*f;
+  }
+  trailGeo.attributes.color.needsUpdate = true;
+}
+
+/* =========================================================================
+   SEGMENTS — the world is a stream of levels, not one rebuilt level
+   ========================================================================= */
+const _m4=new THREE.Matrix4(), _q=new THREE.Quaternion(), _v=new THREE.Vector3(),
+      _s=new THREE.Vector3(1,1,1), _e=new THREE.Euler();
+
+function faceMod(f){ return ((f%4)+4)%4; }
+function faceAngle(f){ return f*Math.PI*0.5; }
+function toTunnel(face,lat,height,z,out){
+  out = out || new THREE.Vector3();
+  out.set(lat, -HALF+height, z);
+  out.applyAxisAngle(ZAXIS, faceAngle(face));
+  out.z = z; return out;
+}
+function tileMatrix(t,out){
+  const z = -t.gr*TILE_LEN;
+  _v.set(LANE_X[t.lane], -HALF - TILE_TH*0.5 - t.fall, z);
+  _v.applyAxisAngle(ZAXIS, faceAngle(t.face)); _v.z = z;
+  _e.set(t.tumble*1.5, t.tumble*0.8, faceAngle(t.face)+t.tumble*0.6);
+  _q.setFromEuler(_e);
+  const sc = t.state===3 ? 0.0001 : 1; _s.set(sc,sc,sc);
+  return out.compose(_v,_q,_s);
+}
+function gemMatrix(g,spin,out){
+  const z = -g.gr*TILE_LEN;
+  _v.set(LANE_X[g.lane], -HALF+g.h, z);
+  _v.applyAxisAngle(ZAXIS, faceAngle(g.face)); _v.z = z;
+  _e.set(0, spin, faceAngle(g.face)+spin*0.35); _q.setFromEuler(_e);
+  const sc = g.taken ? 0.0001 : 1; _s.set(sc,sc,sc);
+  return out.compose(_v,_q,_s);
+}
+
+const run = { segments:[], nextLevel:1, startLevel:1, activeStart:-1, retryLevel:1 };
+
+function buildSegment(levelNum, rowStart, startFace, startLane){
+  const def = levelDef(levelNum);
+  const th  = THEMES[def.theme];
+  const level = generateLevel(def, startFace, startLane);
+  const seg = { levelNum, def, th, level, rowStart, endRow:rowStart+level.rows,
+                meshes:[], mats:[], geos:[], texs:[], tileMesh:{}, gemMesh:null,
+                gateZ:-(rowStart+level.rows)*TILE_LEN };
+
+  for(const t of level.tiles) { t.gr = rowStart + t.row; t.seg = seg; }
+  for(const g of level.gems)    g.gr = rowStart + g.row;
+  for(const p of level.props)   p.gr = rowStart + p.row;
+
+  /* --- tiles: one instanced draw call per type --- */
+  const buckets = {0:[],1:[],2:[]};
+  for(const t of level.tiles) buckets[t.type].push(t);
+  const tileGeo = new THREE.BoxGeometry(LANE_W-0.22, TILE_TH, TILE_LEN-0.22);
+  seg.geos.push(tileGeo);
+  const skin = tileSkin(def.theme), crack = crackSkin();
+  seg.texs.push(skin.map, skin.emissiveMap, crack);
+
+  const matFor = {
+    0: new THREE.MeshStandardMaterial({ color:0xffffff, map:skin.map,
+        emissive:th.tileEmis, emissiveMap:skin.emissiveMap, emissiveIntensity:th.tileEmisI,
+        roughness:th.tileRough, metalness:th.tileMetal }),
+    1: new THREE.MeshStandardMaterial({ color:th.crum,
+        emissive:th.crumEmis, emissiveMap:crack, emissiveIntensity:th.crumEmisI,
+        roughness:.9, metalness:.1 }),
+    2: new THREE.MeshStandardMaterial({ color:th.boost, emissive:th.boostEmis,
+        emissiveIntensity:th.boostEmisI, roughness:.3, metalness:.4 })
+  };
+  for(const type of [0,1,2]){
+    const list = buckets[type], mat = matFor[type];
+    seg.mats.push(mat);
+    if(!list.length) continue;
+    const im = new THREE.InstancedMesh(tileGeo, mat, list.length);
+    im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for(let i=0;i<list.length;i++){ list[i].idx = i; im.setMatrixAt(i, tileMatrix(list[i], _m4)); }
+    im.instanceMatrix.needsUpdate = true;
+    tunnel.add(im); seg.meshes.push(im); seg.tileMesh[type] = im;
+  }
+
+  /* --- gems --- */
+  if(level.gems.length){
+    const gg = new THREE.OctahedronGeometry(.44,0);
+    const gm = new THREE.MeshStandardMaterial({ color:th.gem, emissive:th.gem, emissiveIntensity:1.3,
+      roughness:.15, metalness:.7 });
+    seg.geos.push(gg); seg.mats.push(gm);
+    const im = new THREE.InstancedMesh(gg, gm, level.gems.length);
+    im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for(let i=0;i<level.gems.length;i++){ level.gems[i].idx = i; im.setMatrixAt(i, gemMatrix(level.gems[i],0,_m4)); }
+    im.instanceMatrix.needsUpdate = true;
+    tunnel.add(im); seg.meshes.push(im); seg.gemMesh = im;
+  }
+
+  /* --- corner rails spanning this segment --- */
+  const railLen = level.rows*TILE_LEN;
+  const railGeo = new THREE.BoxGeometry(.22,.22,railLen);
+  const railMat = new THREE.MeshBasicMaterial({ color:th.edge, transparent:true, opacity:.92 });
+  seg.geos.push(railGeo); seg.mats.push(railMat);
+  const midZ = -(rowStart*TILE_LEN) - railLen*0.5 + TILE_LEN*0.5;
+  for(const c of [[HALF,HALF],[HALF,-HALF],[-HALF,HALF],[-HALF,-HALF]]){
+    const m = new THREE.Mesh(railGeo, railMat);
+    m.position.set(c[0], c[1], midZ); m.frustumCulled = false;
+    tunnel.add(m); seg.meshes.push(m);
+  }
+
+  /* --- environment props --- */
+  buildProps(seg, level, th);
+
+  /* --- the seam marker you run through --- */
+  const gateMat = new THREE.MeshBasicMaterial({ color:th.gate, transparent:true, opacity:.95 });
+  const gateGeo = new THREE.BoxGeometry(HALF*2+1.4, .5, .5);
+  seg.geos.push(gateGeo); seg.mats.push(gateMat);
+  for(let i=0;i<4;i++){
+    const m = new THREE.Mesh(gateGeo, gateMat);
+    m.position.set(0, -HALF-0.25, 0).applyAxisAngle(ZAXIS, faceAngle(i));
+    m.position.z = seg.gateZ; m.rotation.z = faceAngle(i); m.frustumCulled = false;
+    tunnel.add(m); seg.meshes.push(m);
+  }
+  const glowGeo = new THREE.PlaneGeometry(HALF*2, HALF*2);
+  const glowMat = new THREE.MeshBasicMaterial({ color:th.gate, transparent:true, opacity:.15,
+    side:THREE.DoubleSide, blending:THREE.AdditiveBlending, depthWrite:false });
+  seg.geos.push(glowGeo); seg.mats.push(glowMat);
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  glow.position.set(0,0,seg.gateZ); glow.frustumCulled = false;
+  tunnel.add(glow); seg.meshes.push(glow);
+
+  return seg;
+}
+
+function buildProps(seg, level, th){
+  const spec = th.prop;
+  const rings = level.props.filter(p=>p.kind==='ring');
+  const deb   = level.props.filter(p=>p.kind==='debris');
+
+  if(rings.length){
+    const bar = new THREE.BoxGeometry(HALF*2 + spec.ringBar*2 + 1.8, spec.ringBar, spec.ringBar);
+    const mat = new THREE.MeshBasicMaterial({ color:spec.ring, transparent:true, opacity:.8 });
+    seg.geos.push(bar); seg.mats.push(mat);
+    const im = new THREE.InstancedMesh(bar, mat, rings.length*4);
+    im.frustumCulled = false;
+    let n = 0;
+    for(const p of rings){
+      const z = -p.gr*TILE_LEN, R = HALF + 1.0;
+      for(let i=0;i<4;i++){
+        _v.set(0,-R,z).applyAxisAngle(ZAXIS, faceAngle(i)); _v.z = z;
+        _e.set(0,0,faceAngle(i)); _q.setFromEuler(_e);
+        _s.set(p.scale,p.scale,p.scale);
+        im.setMatrixAt(n++, _m4.compose(_v,_q,_s));
+      }
+    }
+    im.instanceMatrix.needsUpdate = true;
+    tunnel.add(im); seg.meshes.push(im);
+  }
+
+  if(deb.length){
+    let geo;
+    if(spec.kind==='shard')       geo = new THREE.OctahedronGeometry(1.1, 0);
+    else if(spec.kind==='rock')   geo = new THREE.DodecahedronGeometry(1.0, 0);
+    else if(spec.kind==='pillar') geo = new THREE.BoxGeometry(1.5, 6, 1.5);
+    else                          geo = new THREE.BoxGeometry(0.25, 4.5, 3.0);   /* neon holo panel */
+    const mat = new THREE.MeshStandardMaterial({ color:spec.color, emissive:spec.emis,
+      emissiveIntensity:spec.kind==='panel' ? 0.9 : 0.35, roughness:.7, metalness:.2 });
+    seg.geos.push(geo); seg.mats.push(mat);
+    const im = new THREE.InstancedMesh(geo, mat, deb.length);
+    im.frustumCulled = false;
+    for(let i=0;i<deb.length;i++){
+      const p = deb[i], z = -p.gr*TILE_LEN;
+      _v.set(Math.cos(p.ang)*p.rad, Math.sin(p.ang)*p.rad, z);
+      _e.set(p.tilt, p.rot, p.ang + Math.PI*0.5); _q.setFromEuler(_e);
+      _s.set(p.scale,p.scale,p.scale);
+      im.setMatrixAt(i, _m4.compose(_v,_q,_s));
+    }
+    im.instanceMatrix.needsUpdate = true;
+    tunnel.add(im); seg.meshes.push(im);
+  }
+}
+
+function disposeSegment(seg){
+  for(const m of seg.meshes) tunnel.remove(m);
+  for(const g of seg.geos) g.dispose();
+  for(const m of seg.mats) m.dispose();
+  for(const t of seg.texs) t.dispose();
+  for(let i=activeCrumbles.length-1;i>=0;i--) if(activeCrumbles[i].seg===seg) activeCrumbles.splice(i,1);
+  seg.meshes.length = 0;
+}
+function clearSegments(){ while(run.segments.length) disposeSegment(run.segments.pop()); }
+
+function segAt(gr){
+  for(let i=0;i<run.segments.length;i++){
+    const s = run.segments[i];
+    if(gr >= s.rowStart && gr < s.endRow) return s;
+  }
+  return null;
+}
+function tileAt(gr, face, lane){
+  const s = segAt(gr); if(!s) return null;
+  const t = s.level.grid[gr - s.rowStart][faceMod(face)][lane];
+  if(!t || t.state >= 2) return null;
+  return t;
+}
+const laneAt = lat => clamp(Math.round((lat + HALF - LANE_W*0.5)/LANE_W), 0, LANES-1);
+const rowAt  = z   => Math.round(-z/TILE_LEN);
+
+/* You are held up while any part of your footprint still overlaps a tile —
+   not merely when your centre rounds to a solid lane. This keeps lane seams
+   and corners fair without softening the void: falling is still final. */
+const FOOT = 0.42, TILE_HALF = (LANE_W-0.22)*0.5;
+function groundUnder(gr, face, lat){
+  const l0 = laneAt(lat);
+  for(let k=0;k<3;k++){
+    const li = l0 + (k===0 ? 0 : (k===1 ? -1 : 1));
+    const centreExt = -HALF + LANE_W*(li+0.5);          /* may sit past a corner */
+    if(Math.abs(lat - centreExt) >= TILE_HALF + FOOT) continue;
+    let nl = li, nf = face;
+    if(nl >= LANES){ nl -= LANES; nf = face+1; }
+    else if(nl < 0){ nl += LANES; nf = face-1; }
+    const t = tileAt(gr, nf, nl);
+    if(t) return t;
+  }
+  return null;
+}
+
+/* =========================================================================
+   GAME STATE
+   ========================================================================= */
+const MODE = { LOAD:'load', MENU:'menu', PLAY:'play', PAUSE:'pause', DEAD:'dead' };
+let mode = MODE.LOAD;
+
+const P = {
+  ch:null, face:0, lat:0, h:0, z:0, vLat:0, vH:0,
+  speed:0, baseSpeed:0, boost:0,
+  grounded:false, coyote:0, jumpBuf:0, voided:false, jumps:0,
+  gems:0, dist:0, score:0, segGems:0, segDist:0,
+  levelNum:1, cleared:0,
+  rot:0, rotTarget:0, camX:0, camY:0,
+  time:0, dead:false, deadT:0, row:0
+};
+const activeCrumbles = [];
+
+function startRun(startLevel, chId){
+  startLevel = clamp(startLevel|0, 1, 999);
+  clearSegments();
+  P.ch = charById(chId || save.selected);
+  buildPlayer(P.ch);
+
+  run.startLevel = startLevel;
+  run.retryLevel = startLevel;
+  run.nextLevel  = startLevel;
+  run.segments.push(buildSegment(startLevel, 0, 0, 1));
+  run.activeStart = 0;
+
+  const seg = run.segments[0];
+  /* spawn *inside* the solid entry ring — row 0 upward, never ahead of it */
+  P.face = 0; P.lat = LANE_X[1]; P.h = 0; P.z = -2*TILE_LEN; P.vLat = 0; P.vH = 0;
+  P.baseSpeed = seg.def.speed * P.ch.speed; P.speed = P.baseSpeed; P.boost = 0;
+  P.grounded = true; P.coyote = COYOTE; P.jumpBuf = 0; P.voided = false; P.jumps = 0;
+  P.gems = 0; P.dist = 0; P.score = 0; P.segGems = 0; P.segDist = 0;
+  P.levelNum = startLevel; P.cleared = 0;
+  P.rot = 0; P.rotTarget = 0; P.camX = 0; P.camY = 0;
+  P.time = 0; P.dead = false; P.deadT = 0; P.row = rowAt(P.z);
+
+  activeCrumbles.length = 0;
+  tunnel.rotation.z = 0;
+  toTunnel(P.face,P.lat,P.h,P.z,_v);
+  trailBuf.length = 0;
+  for(let i=0;i<TRAIL_N;i++) trailBuf.push(_v.x, _v.y+0.5, _v.z);
+  playerGroup.visible = true; trail.visible = true;
+  seedMotes();
+
+  applyTheme(seg.th, seg.th, 0);
+  setHudLevel(seg);
+  $('cName').textContent = P.ch.name;
+  $('cDot').style.color = P.ch.css;
+  $('hud').classList.add('on');
+  save.runs = (save.runs|0)+1; persist();
+
+  hideAll(); mode = MODE.PLAY; updateHUD();
+}
+
+function setHudLevel(seg){
+  const endless = seg.levelNum > TOTAL_LEVELS;
+  $('hLevel').textContent = 'Level ' + seg.levelNum + (endless ? ' · Endless' : '') + ' — ' + seg.th.name;
+  $('pauseSub').textContent = 'Level ' + seg.levelNum + ' — ' + seg.th.name;
+}
+
+/* ---- theme application + cross-fade between biomes ---- */
+const _fog = new THREE.Color(), _amb = new THREE.Color(), _dir = new THREE.Color(),
+      _pt = new THREE.Color(), _st = new THREE.Color(), _mo = new THREE.Color();
+let moteDrift = [0,0,20], moteSwirl = 0.5;
+function applyTheme(a, b, t){
+  _fog.setHex(a.fog).lerp(_cT.setHex(b.fog), t);
+  if(!scene.fog) scene.fog = new THREE.Fog(0,1,2);
+  scene.fog.color.copy(_fog);
+  scene.fog.near = lerp(a.fogNear, b.fogNear, t);
+  scene.fog.far  = lerp(a.fogFar,  b.fogFar,  t);
+  renderer.setClearColor(_fog, 1);
+  sky.material.uniforms.top.value.setHex(a.bgTop).lerp(_cT.setHex(b.bgTop), t);
+  sky.material.uniforms.bot.value.setHex(a.bgBot).lerp(_cT.setHex(b.bgBot), t);
+  ambient.color.copy(_amb.setHex(a.amb).lerp(_cT.setHex(b.amb), t));
+  ambient.intensity = lerp(a.ambI, b.ambI, t);
+  dirLight.color.copy(_dir.setHex(a.dir).lerp(_cT.setHex(b.dir), t));
+  dirLight.intensity = lerp(a.dirI, b.dirI, t);
+  heroLight.color.copy(_pt.setHex(a.pt).lerp(_cT.setHex(b.pt), t));
+  heroLight.intensity = lerp(a.ptI, b.ptI, t);
+  starMat.color.copy(_st.setHex(a.star).lerp(_cT.setHex(b.star), t));
+  starMat.size = lerp(a.starSize, b.starSize, t);
+  moteMat.color.copy(_mo.setHex(a.mote.color).lerp(_cT.setHex(b.mote.color), t));
+  moteMat.size = lerp(a.mote.size, b.mote.size, t);
+  moteDrift = [ lerp(a.mote.drift[0], b.mote.drift[0], t),
+                lerp(a.mote.drift[1], b.mote.drift[1], t),
+                lerp(a.mote.drift[2], b.mote.drift[2], t) ];
+  moteSwirl = lerp(a.mote.swirl, b.mote.swirl, t);
+  applyPalette(a, b, t);
+}
+
+/* =========================================================================
+   INPUT
+   ========================================================================= */
+const keys = Object.create(null);
+let touchL = false, touchR = false;
+
+function toggleFullscreen(){
+  const el = document.documentElement;
+  if(!document.fullscreenElement && !document.webkitFullscreenElement){
+    (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+  }
+}
+
+window.addEventListener('keydown', e=>{
+  const k = e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0) e.preventDefault();
+  if(keys[k]) return;
+  keys[k] = true; Sfx.init();
+  if(k==='escape' || k==='p'){ if(mode===MODE.PLAY) pause(); else if(mode===MODE.PAUSE) resume(); }
+  if(k==='f') toggleFullscreen();
+  if(k==='r' && (mode===MODE.DEAD||mode===MODE.PLAY||mode===MODE.PAUSE)) startRun(run.retryLevel);
+  if(k===' '||k==='w'||k==='arrowup') P.jumpBuf = JUMP_BUFFER;
+});
+window.addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', ()=>{ for(const k in keys) keys[k]=false; if(mode===MODE.PLAY) pause(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && mode===MODE.PLAY) pause(); });
+
+(function(){
+  if(!(('ontouchstart' in window) || navigator.maxTouchPoints>0)) return;
+  $('touch').classList.add('on');
+  document.body.classList.add('touch');
+  const bind=(el,on,off)=>{
+    el.addEventListener('touchstart',e=>{ e.preventDefault(); Sfx.init(); on(); },{passive:false});
+    el.addEventListener('touchend',  e=>{ e.preventDefault(); off&&off(); },{passive:false});
+    el.addEventListener('touchcancel',()=>{ off&&off(); });
+  };
+  bind($('tl'), ()=>touchL=true, ()=>touchL=false);
+  bind($('tr'), ()=>touchR=true, ()=>touchR=false);
+  bind($('tj'), ()=>{ P.jumpBuf = JUMP_BUFFER; });
+})();
+
+function steerInput(){
+  let d = 0;
+  if(keys['a']||keys['arrowleft'] ||touchL) d -= 1;
+  if(keys['d']||keys['arrowright']||touchR) d += 1;
+  return d;
+}
+
+/* =========================================================================
+   UPDATE
+   ========================================================================= */
+const _pv = new THREE.Vector3();
+let paletteTick = 0;
+
+function update(dt){
+  if(P.dead) return;
+  P.time += dt;
+
+  /* ---------- forward motion ---------- */
+  if(P.boost > 0) P.boost = Math.max(0, P.boost - dt);
+  const boostMul = 1 + (P.boost>0 ? 0.85*(P.boost/1.4) : 0);
+  P.speed = damp(P.speed, P.baseSpeed*boostMul, 6, dt);
+  const dz = P.speed*dt;
+  P.z -= dz; P.dist += dz; P.segDist += dz;
+  P.row = rowAt(P.z);
+
+  /* ---------- stream the world ---------- */
+  streamSegments();
+
+  /* ---------- steering ---------- */
+  const dir = steerInput();
+  const airMul = P.grounded ? 1 : 0.82;
+  const target = dir * STEER_SPEED * P.ch.steer * airMul;
+  if(P.ch.slip) P.vLat = damp(P.vLat, target, dir!==0 ? 3.6 : 1.15, dt);
+  else          P.vLat = damp(P.vLat, target, dir!==0 ? 17 : 13, dt);
+  P.lat += P.vLat*dt;
+
+  /* ---------- corner crossing → gravity rotation ---------- */
+  let turned = false;
+  while(P.lat >  HALF){ P.lat -= HALF*2; P.face += 1; turned = true; }
+  while(P.lat < -HALF){ P.lat += HALF*2; P.face -= 1; turned = true; }
+  if(turned && !P.voided) Sfx.turn();
+  P.rotTarget = -faceAngle(P.face);
+  P.rot = damp(P.rot, P.rotTarget, 7.5, dt);
+
+  /* ---------- vertical ---------- */
+  const g = 56 * P.ch.grav;
+  if(P.jumpBuf > 0) P.jumpBuf -= dt;
+  if(P.coyote  > 0) P.coyote  -= dt;
+
+  if(P.jumpBuf > 0 && !P.voided){
+    if(P.jumps === 0 && (P.grounded || P.coyote > 0)){
+      P.vH = JUMP_V * P.ch.jump;
+      P.jumps = 1; P.grounded = false; P.coyote = 0; P.jumpBuf = 0; Sfx.jump();
+    } else if(P.jumps >= 1 && P.jumps < MAX_JUMPS){
+      /* second jump only after a real first jump — stepping off a ledge does
+         not hand you a free escape from the void */
+      P.vH = JUMP_V * P.ch.jump;
+      P.jumps++; P.jumpBuf = 0; djT = DJ_TIME; Sfx.jump2();
+    }
+  }
+
+  const prevH = P.h;
+  P.vH -= g*dt;
+  P.h  += P.vH*dt;
+
+  /* Once you are below the floor plane you are in the void — no tile
+     further down the tunnel can scoop you back up. */
+  if(P.h < VOID_LOCK) P.voided = true;
+
+  const under = groundUnder(P.row, P.face, P.lat);
+  const landing = !P.voided && P.vH <= 0 && P.h <= 0 && prevH >= VOID_LOCK && under;
+
+  if(landing){
+    P.h = 0; P.vH = 0;
+    if(!P.grounded) Sfx.land();
+    P.grounded = true; P.coyote = COYOTE; P.jumps = 0;
+    if(under.type === T_CRUMBLE && under.state === 0){
+      under.state = 1; under.timer = CRUMBLE_DELAY; activeCrumbles.push(under); Sfx.crumble();
+    } else if(under.type === T_BOOST && under.state === 0){
+      under.state = 1; P.boost = 1.4; Sfx.boost();
+    }
+  } else {
+    P.grounded = false;
+  }
+
+  /* ---------- crumbling tiles ---------- */
+  for(let i=activeCrumbles.length-1;i>=0;i--){
+    const t = activeCrumbles[i];
+    t.timer -= dt;
+    if(t.state===1 && t.timer<=0){ t.state=2; t.fall=0; t.tumble=0; }
+    if(t.state===2){
+      t.fall += dt*(2 + t.fall*3.2);
+      t.tumble += dt*2.4;
+      if(t.fall > 26){ t.state = 3; activeCrumbles.splice(i,1); }
+      const im = t.seg && t.seg.tileMesh[t.type];
+      if(im && t.idx>=0){ im.setMatrixAt(t.idx, tileMatrix(t,_m4)); im.instanceMatrix.needsUpdate = true; }
+    }
+  }
+
+  /* ---------- gems ---------- */
+  toTunnel(P.face, P.lat, P.h + 0.75, P.z, _pv);
+  for(const seg of run.segments){
+    if(!seg.gemMesh) continue;
+    if(seg.endRow < P.row-4 || seg.rowStart > P.row+50) continue;
+    let dirty = false;
+    const gl = seg.level.gems;
+    for(let i=0;i<gl.length;i++){
+      const gm = gl[i];
+      if(gm.taken) continue;
+      const dr = gm.gr - P.row;
+      if(dr < -3 || dr > 46) continue;
+      gm.spin += dt*2.6;
+      if(!P.voided && dr>=-2 && dr<=2 && faceMod(gm.face)===faceMod(P.face)){
+        toTunnel(gm.face, LANE_X[gm.lane], gm.h, -gm.gr*TILE_LEN, _v);
+        if(_v.distanceToSquared(_pv) < 2.6*2.6){
+          gm.taken = true; P.gems++; P.segGems++; Sfx.gem();
+          seg.gemMesh.setMatrixAt(gm.idx, gemMatrix(gm,0,_m4)); dirty = true; continue;
+        }
+      }
+      seg.gemMesh.setMatrixAt(gm.idx, gemMatrix(gm, gm.spin, _m4)); dirty = true;
+    }
+    if(dirty) seg.gemMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  P.score = Math.floor(P.dist) + P.gems*25 + P.cleared*100;
+
+  /* ---------- biome cross-fade ---------- */
+  const cur = segAt(P.row) || run.segments[0];
+  if(cur){
+    const nxt = run.segments.find(s=>s.rowStart === cur.endRow);
+    const left = cur.endRow - P.row;
+    if(nxt && left < BLEND_ROWS) applyTheme(cur.th, nxt.th, clamp(1 - left/BLEND_ROWS, 0, 1));
+    else if(paletteTick++ % 30 === 0) applyTheme(cur.th, cur.th, 0);
+  }
+
+  /* ---------- transforms ---------- */
+  tunnel.rotation.z = P.rot;
+  toTunnel(P.face, P.lat, P.h, P.z, _pv);
+  playerGroup.position.copy(_pv);
+  playerGroup.rotation.z = faceAngle(P.face);
+
+  if(playerMesh){
+    const bank = clamp(-P.vLat*0.045, -0.5, 0.5);
+    playerMesh.rotation.z = damp(playerMesh.rotation.z, bank, 10, dt);
+    if(P.ch.shape==='floater'){
+      playerMesh.rotation.y += dt*1.5;
+      playerMesh.position.y = Math.sin(P.time*3.2)*0.09;
+    } else if(P.ch.shape==='skater'){
+      playerMesh.rotation.y = damp(playerMesh.rotation.y, clamp(P.vLat*0.05,-0.6,0.6), 8, dt);
+    } else {
+      playerMesh.position.y = P.grounded ? Math.abs(Math.sin(P.time*13))*0.11 : 0.06;
+    }
+  }
+
+  if(djRing){
+    if(djT > 0){
+      djT = Math.max(0, djT - dt);
+      const k = 1 - djT/DJ_TIME;
+      djRing.visible = true;
+      djRing.scale.setScalar(0.55 + k*3.4);
+      djRing.material.opacity = (1-k)*(1-k)*0.95;
+    } else if(djRing.visible){ djRing.visible = false; }
+  }
+
+  trailBuf.unshift(_pv.x, _pv.y+0.5, _pv.z);
+  if(trailBuf.length > TRAIL_N*3) trailBuf.length = TRAIL_N*3;
+  trailGeo.attributes.position.array.set(trailBuf);
+  trailGeo.attributes.position.needsUpdate = true;
+
+  stars.position.z = Math.floor(P.z/STAR_SPAN)*STAR_SPAN;
+  updateMotes(dt);
+
+  /* ---------- camera ---------- */
+  const back = 9.6 + P.speed*0.10;
+  P.camX = damp(P.camX, _pv.x*0.34, 7, dt);
+  P.camY = damp(P.camY, -HALF + 3.2 + Math.max(0,P.h)*0.16, 6, dt);
+  camera.position.set(P.camX, P.camY, P.z + back);
+  camera.lookAt(P.camX*0.55, -HALF+1.5, P.z-15);
+  if(P.boost > 0){
+    const sh = P.boost*0.06;
+    camera.position.x += (Math.random()-0.5)*sh;
+    camera.position.y += (Math.random()-0.5)*sh;
+  }
+  camera.fov = damp(camera.fov, baseFov + (P.boost>0?12:0) + Math.min(8,(P.speed-P.baseSpeed)*1.2), 5, dt);
+  camera.updateProjectionMatrix();
+  sky.position.copy(camera.position);
+  heroLight.position.set(_pv.x, _pv.y+3.5, _pv.z+2);
+
+  if(P.h < VOID_DEATH) return die();
+  updateHUD();
+}
+
+function updateMotes(dt){
+  const a = moteGeo.attributes.position.array;
+  const halfSpan = MOTE_SPAN*0.5;
+  const t = P.time;
+  for(let i=0;i<MOTE_MAX;i++){
+    const i3 = i*3;
+    a[i3]   += (moteDrift[0] + Math.sin(t*0.7 + i)*moteSwirl)*dt;
+    a[i3+1] += (moteDrift[1] + Math.cos(t*0.6 + i*1.3)*moteSwirl)*dt;
+    a[i3+2] += moteDrift[2]*dt;
+    /* keep the field wrapped around the player */
+    const rel = a[i3+2] - P.z;
+    if(rel > halfSpan)      a[i3+2] -= MOTE_SPAN;
+    else if(rel < -halfSpan) a[i3+2] += MOTE_SPAN;
+    const rad = Math.hypot(a[i3], a[i3+1]);
+    if(rad > HALF*3.2 || rad < 1){
+      const ang = Math.random()*6.283, nr = 2 + Math.random()*(HALF*2.4);
+      a[i3] = Math.cos(ang)*nr; a[i3+1] = Math.sin(ang)*nr;
+    }
+  }
+  moteGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---- keep two segments alive ahead of the player, retire the ones behind ---- */
+function streamSegments(){
+  const last = run.segments[run.segments.length-1];
+  if(last && P.row > last.endRow - 110){
+    run.nextLevel++;
+    run.segments.push(buildSegment(run.nextLevel, last.endRow, last.level.endFace, last.level.endLane));
+  }
+  while(run.segments.length > 1 && run.segments[0].endRow < P.row - 45){
+    disposeSegment(run.segments.shift());
+  }
+  /* did we just cross a seam? */
+  const cur = segAt(P.row);
+  if(cur && cur.rowStart !== run.activeStart && cur.rowStart > run.activeStart){
+    const prev = run.segments.find(s=>s.endRow === cur.rowStart);
+    run.activeStart = cur.rowStart;
+    if(prev) onLevelCleared(prev, cur);
+  }
+}
+
+function onLevelCleared(prev, cur){
+  P.cleared++;
+  const n = prev.levelNum;
+  const segScore = Math.floor(P.segDist) + P.segGems*25 + 100*n;
+  if(segScore > (save.best['L'+n]|0)) save.best['L'+n] = segScore;
+  save.gems += P.segGems;
+  if(n < TOTAL_LEVELS) save.unlockedLevel = Math.max(save.unlockedLevel, n+1);
+  save.bestLevel = Math.max(save.bestLevel|0, cur.levelNum);
+  for(const c of CHARS){
+    if(c.cost>0 && save.chars.indexOf(c.id)<0 && save.unlockedLevel>=c.unlockLevel) save.chars.push(c.id);
+  }
+  persist();
+
+  P.segGems = 0; P.segDist = 0;
+  P.levelNum = cur.levelNum;
+  run.retryLevel = cur.levelNum;   /* checkpoint: dying resumes from here */
+  P.baseSpeed = cur.def.speed * P.ch.speed;
+  setHudLevel(cur);
+
+  $('bnTop').textContent  = 'Level ' + n + ' Clear';
+  $('bnMain').textContent = cur.th.name;
+  $('bnSub').textContent  = 'Level ' + cur.levelNum + (cur.levelNum > TOTAL_LEVELS ? ' · Endless' : '');
+  const b = $('banner');
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  Sfx.clear();
+}
+
+function updateHUD(){
+  $('hScore').textContent = P.score.toLocaleString();
+  $('hGems').textContent  = P.gems;
+  $('hDist').textContent  = Math.floor(P.dist)+' m';
+  const cur = segAt(P.row);
+  if(cur){
+    const prog = clamp((P.row - cur.rowStart)/cur.level.rows*100, 0, 100);
+    $('pfill').style.width = prog.toFixed(1)+'%';
+  }
+}
+
+/* bank whatever the current level segment earned — on death or on quitting out,
+   so a run never silently loses the gems it collected */
+function bankRun(){
+  if(P.segGems > 0){ save.gems += P.segGems; P.segGems = 0; persist(); }
+}
+
+function die(){
+  if(P.dead) return;
+  P.dead = true; mode = MODE.DEAD; Sfx.die();
+  save.gems += P.segGems; P.segGems = 0;
+  const isRec = P.score > (save.bestRun|0);
+  if(isRec) save.bestRun = P.score;
+  persist();
+  $('dScore').textContent = P.score.toLocaleString();
+  $('dLevel').textContent = 'Lv ' + P.levelNum;
+  $('dDist').textContent  = Math.floor(P.dist)+'m';
+  $('dGems').textContent  = '+' + P.gems;
+  $('deadSub').textContent = P.cleared > 0
+    ? P.cleared + (P.cleared===1 ? ' level cleared this run' : ' levels cleared this run')
+    : 'You left the tunnel';
+  $('bDeadRetry').innerHTML = '↻ Retry Level ' + run.retryLevel + ' &nbsp;<span style="opacity:.55">[R]</span>';
+  $('dRec').classList.toggle('hidden', !isRec);
+  $('hud').classList.remove('on');
+  show('ovDead');
+}
+
+function pause(){ if(mode!==MODE.PLAY) return; mode = MODE.PAUSE; show('ovPause'); }
+function resume(){ if(mode!==MODE.PAUSE) return; hideAll(); mode = MODE.PLAY; last = performance.now(); }
+
+/* =========================================================================
+   LOOP
+   ========================================================================= */
+let last = performance.now(), menuT = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt = (now-last)/1000; last = now;
+  dt = Math.min(dt, 1/25);
+
+  if(mode === MODE.PLAY){
+    update(dt);
+  } else if(mode === MODE.DEAD){
+    P.deadT += dt;
+    P.vH -= 44*dt; P.h += P.vH*dt;
+    P.z -= P.speed*0.35*dt;
+    toTunnel(P.face,P.lat,P.h,P.z,_pv);
+    playerGroup.position.copy(_pv);
+    if(playerMesh){ playerMesh.rotation.x += dt*6; playerMesh.rotation.z += dt*4; }
+    camera.position.z = P.z + 11 + P.deadT*3;
+    camera.lookAt(_pv.x*0.4, Math.max(-HALF+1.5,_pv.y), P.z-8);
+    sky.position.copy(camera.position);
+  } else if(mode === MODE.MENU || mode === MODE.LOAD){
+    menuT += dt;
+    camera.position.set(Math.sin(menuT*0.22)*3.4, -HALF+4.2+Math.sin(menuT*0.17)*1.2, 12 - menuT*5.5);
+    camera.lookAt(0, -HALF+2, camera.position.z-20);
+    tunnel.rotation.z = Math.sin(menuT*0.13)*0.55;
+    sky.position.copy(camera.position);
+    stars.position.z = Math.floor(camera.position.z/STAR_SPAN)*STAR_SPAN;
+    P.z = camera.position.z; P.time = menuT;
+    updateMotes(dt);
+    const seg = run.segments[0];
+    if(seg && camera.position.z < seg.gateZ + 40) menuT = 0;
+  }
+  renderer.render(scene, camera);
+}
+
+/* =========================================================================
+   MENU / UI
+   ========================================================================= */
+const SCREENS = ['scLoad','scMenu','scLevels','scChars','scHelp','ovPause','ovDead'];
+function hideAll(){ SCREENS.forEach(s=>$(s).classList.add('hidden')); }
+function show(id){ hideAll(); const el=$(id); el.classList.remove('hidden');
+  el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
+function refreshGems(){
+  ['mGems','lGems','cGems'].forEach(id=>{ const e=$(id); if(e) e.textContent = save.gems.toLocaleString(); });
+  $('noSave').classList.toggle('hidden', storageOk);
+}
+
+let menuBuilt = -1;
+function ensureMenuScene(){
+  const showcase = clamp(save.unlockedLevel, 1, TOTAL_LEVELS);
+  if(menuBuilt === showcase && run.segments.length) return;
+  menuBuilt = showcase;
+  clearSegments();
+  const seg = buildSegment(showcase, 0, 0, 1);
+  run.segments.push(seg);
+  run.activeStart = 0;
+  buildPlayer(charById(save.selected));
+  playerGroup.visible = false; trail.visible = false;
+  applyTheme(seg.th, seg.th, 0);
+  seedMotes();
+  menuT = 0;
+}
+function goMenu(){
+  mode = MODE.MENU;
+  $('hud').classList.remove('on');
+  refreshGems(); show('scMenu'); ensureMenuScene();
+  playerGroup.visible = false; trail.visible = false;
+}
+
+function buildLevelGrid(){
+  const grid = $('lvlGrid'); grid.innerHTML = '';
+  for(let n=1;n<=TOTAL_LEVELS;n++){
+    const def = levelDef(n), th = THEMES[def.theme];
+    const locked = n > save.unlockedLevel;
+    const best = save.best['L'+n]|0;
+    const el = document.createElement('div');
+    el.className = 'lvl' + (locked ? ' locked' : '');
+    el.innerHTML =
+      '<div class="bar" style="background:'+cssHex(th.edge)+'"></div>'+
+      '<div class="num">'+n+'</div>'+
+      '<div class="thm" style="color:'+cssHex(th.edge)+'">'+th.name+'</div>'+
+      '<div class="best">'+(best ? '★ '+best.toLocaleString() : (locked ? 'Locked' : '—'))+'</div>';
+    if(!locked) el.addEventListener('click', ()=>{ Sfx.init(); Sfx.ui(); startRun(n); });
+    grid.appendChild(el);
+  }
+}
+function cssHex(h){ return '#'+('000000'+h.toString(16)).slice(-6); }
+
+function buildCharCards(){
+  const wrap = $('charCards'); wrap.innerHTML = '';
+  CHARS.forEach(c=>{
+    const unlocked = charUnlocked(c), sel = save.selected===c.id;
+    const el = document.createElement('div');
+    el.className = 'card' + (sel?' sel':'') + (unlocked?'':' lock');
+    const bar = (label,val,max)=>
+      '<div class="stat"><span>'+label+'</span><div class="track"><div class="fill" style="width:'+
+      clamp(val/max*100,4,100).toFixed(0)+'%;background:'+c.css+'"></div></div></div>';
+    let foot;
+    if(unlocked) foot = sel ? '<div class="cardfoot ok">✓ Selected</div>'
+                            : '<div class="cardfoot buy" data-act="sel">Select</div>';
+    else if(save.gems >= c.cost) foot = '<div class="cardfoot buy" data-act="buy">◆ Unlock — '+c.cost+' Gems</div>';
+    else foot = '<div class="cardfoot no">Reach Level '+c.unlockLevel+'<br>or '+c.cost+' ◆ &nbsp;(you have '+save.gems+')</div>';
+    el.innerHTML =
+      '<div class="swatch" style="background:linear-gradient(140deg,'+c.css+'44,#0a0d1c 70%);border:1px solid '+c.css+'55">'+c.icon+'</div>'+
+      '<h3 style="color:'+c.css+'">'+c.name+'</h3>'+
+      '<div class="desc">'+c.desc+'</div>'+
+      bar('Speed',c.speed,1.4)+bar('Jump',c.jump,1.5)+
+      bar('Float',1.6-c.grav,1.2)+bar('Control',c.slip?0.42:c.steer,1.4)+foot;
+    el.addEventListener('click', e=>{
+      Sfx.init();
+      const act = e.target.getAttribute && e.target.getAttribute('data-act');
+      if(!charUnlocked(c)){
+        if(act==='buy' && save.gems>=c.cost){
+          save.gems -= c.cost; save.chars.push(c.id); save.selected = c.id;
+          persist(); Sfx.buy(); refreshGems(); buildCharCards();
+        }
+        return;
+      }
+      save.selected = c.id; persist(); Sfx.ui(); buildCharCards();
+      $('cName').textContent = c.name; $('cDot').style.color = c.css;
+    });
+    wrap.appendChild(el);
+  });
+}
+
+$('bPlay').onclick     = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildLevelGrid(); show('scLevels'); };
+$('bChars').onclick    = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildCharCards(); show('scChars'); };
+$('bHelp').onclick     = ()=>{ Sfx.ui(); show('scHelp'); };
+$('bHelpBack').onclick = ()=>{ Sfx.ui(); goMenu(); };
+$('bLvlBack').onclick  = ()=>{ Sfx.ui(); goMenu(); };
+$('bLvlChars').onclick = ()=>{ Sfx.ui(); refreshGems(); buildCharCards(); show('scChars'); };
+$('bCharBack').onclick = ()=>{ Sfx.ui(); goMenu(); };
+$('bFsMenu').onclick   = ()=>{ Sfx.ui(); toggleFullscreen(); };
+$('bFsPause').onclick  = ()=>{ Sfx.ui(); toggleFullscreen(); };
+$('bReset').onclick = ()=>{
+  if(!confirm('Erase all progress — gems, unlocked levels and characters?')) return;
+  save = JSON.parse(JSON.stringify(DEFAULT_SAVE)); persist();
+  menuBuilt = -1; refreshGems(); goMenu();
+};
+$('bResume').onclick   = ()=>{ Sfx.ui(); resume(); };
+$('bRetry').onclick    = ()=>{ Sfx.ui(); startRun(run.retryLevel); };
+$('bQuit').onclick     = ()=>{ Sfx.ui(); bankRun(); menuBuilt = -1; goMenu(); };
+$('bDeadRetry').onclick= ()=>{ Sfx.ui(); startRun(run.retryLevel); };
+$('bDeadMenu').onclick = ()=>{ Sfx.ui(); menuBuilt = -1; refreshGems(); buildLevelGrid();
+                               mode = MODE.MENU; ensureMenuScene(); show('scLevels'); };
+
+/* =========================================================================
+   RESIZE + START
+   ========================================================================= */
+/* On a tall portrait screen a fixed vertical FOV shows almost no tunnel
+   width, so derive the vertical FOV from a target horizontal one instead. */
+function computeBaseFov(){
+  const aspect = window.innerWidth/Math.max(1,window.innerHeight);
+  if(aspect >= 1.2) return 70;
+  const hTarget = 78*Math.PI/180;
+  return clamp(2*Math.atan(Math.tan(hTarget/2)/Math.max(aspect,0.35))*180/Math.PI, 70, 92);
+}
+function onResize(){
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w/h;
+  baseFov = computeBaseFov();
+  if(mode !== MODE.PLAY) camera.fov = baseFov;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', ()=>setTimeout(onResize,250));
+document.addEventListener('fullscreenchange', ()=>setTimeout(onResize,60));
+document.addEventListener('webkitfullscreenchange', ()=>setTimeout(onResize,60));
+if(window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+onResize();
+
+/* debug handle — how this build was tested */
+window.__DBG = { THREE, scene, camera, renderer, tunnel, P, run, keys, MODE,
+  startRun, update, generateLevel, levelDef, buildSegment, tileAt, segAt, rowAt, laneAt, faceMod,
+  LANE_X, HALF, LANE_W, TILE_LEN, LANES, TOTAL_LEVELS, THEMES, CHARS, groundUnder,
+  JUMP_V, MAX_JUMPS, VOID_DEATH, SAVE_KEY, persist,
+  get mode(){ return mode; }, setMode(m){ mode = m; },
+  get save(){ return save; }, get storageOk(){ return storageOk; } };
+
+ensureMenuScene();
+requestAnimationFrame(frame);
+setTimeout(goMenu, 260);
+
+}
+</script>
+</body>
+</html>
