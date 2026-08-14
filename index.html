@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RUN // Gravity Tunnel</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <style>
   :root{
     /* these are re-written from the live theme every frame */
@@ -205,6 +203,54 @@
     .sub{margin-bottom:12px}
   }
 
+  /* ---- settings ---- */
+  .setwrap{width:min(560px,94vw);display:flex;flex-direction:column;gap:clamp(9px,1.5vmin,15px);
+    margin-bottom:clamp(14px,2.6vmin,24px)}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    border:1px solid var(--line);border-radius:14px;padding:clamp(11px,1.7vmin,16px) clamp(13px,2vmin,19px);
+    background:linear-gradient(180deg,rgba(var(--panel),.9),rgba(4,6,16,.85))}
+  .setlab{font-family:var(--disp);font-size:clamp(10px,1.3vmin,12px);letter-spacing:.16em;
+    text-transform:uppercase;color:var(--txt)}
+  .setlab small{display:block;font-family:var(--body);letter-spacing:.02em;text-transform:none;
+    font-size:clamp(10px,1.2vmin,11.5px);color:var(--dim);margin-top:3px;max-width:min(300px,60vw)}
+  .setctl{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .segbtn{font-family:var(--disp);font-size:clamp(9px,1.1vmin,10.5px);letter-spacing:.1em;
+    text-transform:uppercase;padding:8px clamp(8px,1.3vmin,13px);cursor:pointer;color:var(--dim);
+    background:transparent;border:0;border-right:1px solid var(--line);transition:background .15s,color .15s}
+  .segbtn:last-child{border-right:0}
+  .segbtn.on{background:var(--acc);color:#04060f;font-weight:700}
+  .segbtn:hover:not(.on){color:var(--txt)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(120px,20vw,190px);height:6px;
+    border-radius:99px;background:rgba(255,255,255,.14);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:var(--acc);cursor:pointer;box-shadow:0 0 12px -2px var(--acc)}
+  input[type=range]::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;
+    background:var(--acc);cursor:pointer}
+  .setval{font-family:var(--disp);font-size:11px;color:var(--acc);width:38px;text-align:right}
+  .autonote{font-family:var(--disp);font-size:clamp(9px,1.1vmin,10.5px);letter-spacing:.12em;
+    text-transform:uppercase;color:var(--dim);text-align:center;margin-top:-4px}
+
+  #tutTip{position:absolute;left:50%;top:min(21%,150px);transform:translateX(-50%);text-align:center;
+    font-family:var(--disp);font-size:clamp(12px,1.9vmin,17px);letter-spacing:.1em;text-transform:uppercase;
+    color:#fff;background:rgba(3,5,14,.8);border:1px solid var(--acc);border-radius:99px;
+    padding:clamp(9px,1.4vmin,13px) clamp(18px,2.8vmin,30px);max-width:min(560px,90vw);
+    box-shadow:0 0 30px -8px var(--acc);backdrop-filter:blur(5px)}
+  #tutTip b{color:var(--acc)}
+  #tutTip.pop{animation:tutpop .45s cubic-bezier(.2,.8,.3,1)}
+  @keyframes tutpop{0%{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.95)}
+                    100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+
+  .trail{cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:9px 13px;text-align:center;
+    background:rgba(var(--panel),.85);transition:transform .12s,border-color .15s,box-shadow .15s;min-width:92px}
+  .trail:hover{transform:translateY(-2px)}
+  .trail.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+  .trail.locked{opacity:.55}
+  .trail .swat{height:9px;border-radius:99px;margin-bottom:7px}
+  .trail .tn{font-family:var(--disp);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+  .trail .tc{font-family:var(--disp);font-size:9.5px;color:var(--gold);margin-top:3px}
+  .trail .tc.owned{color:var(--good)}
+
   .fade{animation:fade .32s ease}
   @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .spin{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.15);border-top-color:var(--acc);
@@ -236,6 +282,8 @@
       <div id="bnSub">Level 2</div>
     </div>
 
+    <div id="tutTip" class="hidden"></div>
+
     <div class="hudbottom">
       <div id="charchip"><i class="dot" id="cDot"></i><span id="cName">The Runner</span></div>
       <div class="hbox" style="text-align:center"><div class="hlabel">Distance</div>
@@ -265,6 +313,7 @@
     <div class="row" style="flex-direction:column">
       <button class="btn primary" id="bPlay">▶ Play</button>
       <button class="btn" id="bChars">Characters</button>
+      <button class="btn" id="bSettings">Settings</button>
       <button class="btn" id="bHelp">How To Play</button>
       <button class="btn ghost danger" id="bReset" style="margin-top:14px">Reset Progress</button>
     </div>
@@ -291,7 +340,39 @@
     <div class="sect-title">Characters</div>
     <div class="sect-sub">Each runner rewrites the physics</div>
     <div class="cards" id="charCards"></div>
+    <div class="sect-sub" style="margin:6px 0 12px">Trails — spend your gems</div>
+    <div class="row" id="trailRow" style="gap:9px;margin-bottom:18px"></div>
     <div class="row"><button class="btn ghost" id="bCharBack">← Back</button></div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div class="screen hidden" id="scSettings">
+    <div class="topbar"><span>Settings</span><span class="iconbtn" id="bFsSet" title="Fullscreen (F)">⛶</span></div>
+    <div class="sect-title">Settings</div>
+    <div class="sect-sub">Everything here is chosen for you already</div>
+    <div class="setwrap">
+      <div class="setrow">
+        <div class="setlab">Music<small>The soundtrack is generated live and changes with each world.</small></div>
+        <div class="setctl"><input type="range" id="sMusic" min="0" max="100" step="5"><span class="setval" id="sMusicV">65</span></div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">Sound Effects</div>
+        <div class="setctl"><input type="range" id="sSfx" min="0" max="100" step="5"><span class="setval" id="sSfxV">75</span></div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">Graphics<small id="sAutoNote">Auto picks a level from your hardware and lowers it if frames drop.</small></div>
+        <div class="setctl"><div class="seg" id="sQual"></div></div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">Camera Roll<small>The tunnel spins when gravity changes. Reduce it if that feels uncomfortable.</small></div>
+        <div class="setctl"><div class="seg" id="sRoll"></div></div>
+      </div>
+      <div class="setrow">
+        <div class="setlab">Screen Shake</div>
+        <div class="setctl"><div class="seg" id="sShake"></div></div>
+      </div>
+    </div>
+    <div class="row"><button class="btn ghost" id="bSetBack">← Back</button></div>
   </div>
 
   <!-- ============ HELP ============ -->
@@ -317,7 +398,10 @@
       <p><b>There is no coming back from the void.</b> Step off the tiles and you are gone — and stepping off does not grant you a mid-air jump, so read the tunnel ahead, not the floor under your feet.</p>
       <p>Falling only costs you the level you are on: you restart at the top of it, keeping every gem and unlock you have earned.</p>
     </div>
-    <div class="row" style="margin-top:22px"><button class="btn ghost" id="bHelpBack">← Back</button></div>
+    <div class="row" style="margin-top:22px">
+      <button class="btn primary" id="bTutorial">▶ Play The Tutorial</button>
+      <button class="btn ghost" id="bHelpBack">← Back</button>
+    </div>
   </div>
 
   <!-- ============ PAUSE ============ -->
@@ -327,14 +411,14 @@
     <div class="row" style="flex-direction:column">
       <button class="btn primary" id="bResume">Resume</button>
       <button class="btn" id="bRetry">Restart This Level</button>
-      <button class="btn ghost" id="bFsPause">Toggle Fullscreen</button>
+      <button class="btn ghost" id="bSetPause">Settings</button>
       <button class="btn ghost" id="bQuit">Quit To Menu</button>
     </div>
   </div>
 
   <!-- ============ GAME OVER ============ -->
   <div class="ovl hidden" id="ovDead">
-    <div class="big lose">Into The Void</div>
+    <div class="big lose" id="dTitle">Into The Void</div>
     <div class="newrec hidden" id="dRec">★ Best Run Yet</div>
     <div class="sub" id="deadSub">You left the tunnel</div>
     <div class="statgrid">
@@ -355,25 +439,56 @@
 /* ---------------------------------------------------------------------------
    Three.js loader with CDN fallbacks (works from file:// too)
 --------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+   Engine loader.
+
+   Three.js and the bloom pipeline ship in ./vendor so the game runs offline and
+   straight off the filesystem with no CDN in the path. These are classic
+   scripts on purpose: ES modules are blocked by CORS on file:// URLs, so a
+   module build would break double-clicking index.html. CDN mirrors are kept
+   only as a fallback for the case where vendor/ went missing.
+--------------------------------------------------------------------------- */
 (function(){
-  var CDNS = [
-    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
-    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  var CDN = 'https://cdn.jsdelivr.net/npm/three@0.128.0';
+  var CORE = [{ local:'vendor/three.min.js', remote:CDN+'/build/three.min.js' }];
+  var BLOOM = [
+    { local:'vendor/CopyShader.js',               remote:CDN+'/examples/js/shaders/CopyShader.js' },
+    { local:'vendor/LuminosityHighPassShader.js', remote:CDN+'/examples/js/shaders/LuminosityHighPassShader.js' },
+    { local:'vendor/EffectComposer.js',           remote:CDN+'/examples/js/postprocessing/EffectComposer.js' },
+    { local:'vendor/RenderPass.js',               remote:CDN+'/examples/js/postprocessing/RenderPass.js' },
+    { local:'vendor/ShaderPass.js',               remote:CDN+'/examples/js/postprocessing/ShaderPass.js' },
+    { local:'vendor/MaskPass.js',                 remote:CDN+'/examples/js/postprocessing/MaskPass.js' },
+    { local:'vendor/UnrealBloomPass.js',          remote:CDN+'/examples/js/postprocessing/UnrealBloomPass.js' }
   ];
-  var i = 0;
-  function next(){
-    if (i >= CDNS.length){
-      document.getElementById('loadTxt').textContent = 'Could not load Three.js — check your internet connection.';
+  function loadOne(entry, done){
+    var tried = false;
+    function attempt(url){
+      var s = document.createElement('script');
+      s.src = url;
+      s.onload = function(){ done(true); };
+      s.onerror = function(){
+        if(!tried){ tried = true; attempt(entry.remote); } else done(false);
+      };
+      document.head.appendChild(s);
+    }
+    attempt(entry.local);
+  }
+  function chain(list, i, done){
+    if(i >= list.length) return done(true);
+    loadOne(list[i], function(ok){ ok ? chain(list, i+1, done) : done(false); });
+  }
+  chain(CORE, 0, function(ok){
+    if(!ok || !window.THREE){
+      document.getElementById('loadTxt').textContent =
+        'Could not load the 3D engine. Make sure the vendor folder sits next to index.html.';
       return;
     }
-    var s = document.createElement('script');
-    s.src = CDNS[i++];
-    s.onload = function(){ if (window.THREE) BOOT(); else next(); };
-    s.onerror = next;
-    document.head.appendChild(s);
-  }
-  next();
+    /* bloom is optional — the game runs fine without it, just flatter */
+    chain(BLOOM, 0, function(bloomOk){
+      window.__BLOOM_OK = !!(bloomOk && THREE.EffectComposer && THREE.UnrealBloomPass);
+      BOOT();
+    });
+  });
 })();
 
 /* =========================================================================
@@ -393,7 +508,8 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.im
 /* ------------------------------- storage ------------------------------- */
 const SAVE_KEY = 'runrunrun.save.v2';
 const DEFAULT_SAVE = { gems:0, unlockedLevel:1, chars:['runner'], selected:'runner',
-                       best:{}, bestRun:0, bestLevel:1, runs:0 };
+                       best:{}, bestRun:0, bestLevel:1, runs:0,
+                       trails:['stock'], trail:'stock', tutorialDone:false };
 const OLD_KEYS = ['runrunrun.save.v1'];
 let storageOk = true;
 let save = load();
@@ -411,6 +527,7 @@ function load(){
     if(!raw) return JSON.parse(JSON.stringify(DEFAULT_SAVE));
     const s = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SAVE)), JSON.parse(raw));
     if(!Array.isArray(s.chars) || !s.chars.length) s.chars = ['runner'];
+    if(!Array.isArray(s.trails) || !s.trails.length) s.trails = ['stock'];
     if(typeof s.best !== 'object' || !s.best) s.best = {};
     s.gems = Math.max(0, s.gems|0);
     s.unlockedLevel = clamp(s.unlockedLevel|0, 1, 99);
@@ -431,30 +548,108 @@ function persist(){
   }catch(e){ storageOk = false; }
 })();
 
-/* -------------------------------- audio -------------------------------- */
+/* ------------------------------- settings ------------------------------
+   Everything here is chosen automatically on first run and only ever needs
+   touching by someone who wants to override the machine's own judgement.   */
+const SET_KEY = 'runrunrun.settings.v1';
+const DEFAULT_SETTINGS = { music:65, sfx:75, quality:'auto', roll:'full', shake:true };
+let settings = (function(){
+  try{
+    const raw = localStorage.getItem(SET_KEY);
+    if(!raw) return Object.assign({}, DEFAULT_SETTINGS);
+    return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+  }catch(e){ return Object.assign({}, DEFAULT_SETTINGS); }
+})();
+function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(settings)); }catch(e){} }
+
+/* Quality tiers. `auto` picks one from the hardware then keeps watching the
+   frame rate and steps down if the machine can't hold it — so the game stays
+   playable on a laptop without anyone opening a menu. */
+const TIERS = {
+  low:    { dpr:1.00, bloom:false, motes:0.20, stars:0.30, fogScale:0.72, props:false, trail:false, shadowFov:1 },
+  medium: { dpr:1.25, bloom:false, motes:0.55, stars:0.65, fogScale:0.88, props:true,  trail:true,  shadowFov:1 },
+  high:   { dpr:1.50, bloom:true,  motes:1.00, stars:1.00, fogScale:1.00, props:true,  trail:true,  shadowFov:1 },
+  ultra:  { dpr:2.00, bloom:true,  motes:1.00, stars:1.00, fogScale:1.12, props:true,  trail:true,  shadowFov:1 }
+};
+const TIER_ORDER = ['low','medium','high','ultra'];
+let activeTier = 'high';
+
+function guessTier(){
+  let gpu = '';
+  try{
+    const c  = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    if(dbg) gpu = (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '').toLowerCase();
+  }catch(e){}
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem   = navigator.deviceMemory || 4;
+  const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  const small = Math.min(screen.width, screen.height) < 500;
+
+  /* software rasterisers and phones start conservative */
+  if(/swiftshader|llvmpipe|software|basic render/.test(gpu)) return 'low';
+  if(touch && small) return cores >= 8 ? 'medium' : 'low';
+  if(/rtx|radeon rx|arc a|apple m[1-9]|geforce (gtx 16|gtx 10|rtx)/.test(gpu) && cores >= 8) return 'ultra';
+  if(/intel.*(uhd|hd graphics)|mali|adreno|powervr/.test(gpu)) return cores >= 8 ? 'medium' : 'low';
+  if(cores <= 2 || mem <= 2) return 'low';
+  if(cores <= 4) return 'medium';
+  return 'high';
+}
+
+/* -------------------------------- audio --------------------------------
+   One AudioContext, two buses under a master: music and effects, each driven
+   by its own volume setting so either can be turned down or off entirely.
+   Browsers refuse to start audio before a gesture, so it is all created
+   lazily on the first key press or tap.                                     */
+const Aud = {
+  ctx:null, master:null, musicGain:null, sfxGain:null, ready:false,
+  init(){
+    if(this.ctx){ this.resume(); return; }
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx    = new AC();
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.9;
+      this.musicGain = this.ctx.createGain();
+      this.sfxGain   = this.ctx.createGain();
+      this.musicGain.connect(this.master);
+      this.sfxGain.connect(this.master);
+      this.master.connect(this.ctx.destination);
+      this.ready = true;
+      applyVolumes();
+      Music.start();
+    }catch(e){ this.ctx = null; }
+  },
+  resume(){ if(this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+};
+function applyVolumes(){
+  if(!Aud.ready) return;
+  Aud.musicGain.gain.value = 0.55 * (settings.music/100);
+  Aud.sfxGain.gain.value   = 0.60 * (settings.sfx/100);
+}
+
 const Sfx = (()=>{
-  let ctx=null, master=null;
-  function init(){ if(ctx) return;
-    try{ ctx = new (window.AudioContext||window.webkitAudioContext)();
-         master = ctx.createGain(); master.gain.value = 0.2; master.connect(ctx.destination); }
-    catch(e){ ctx=null; } }
   function tone(f,d,type,v,slide){
-    if(!ctx) return; if(ctx.state==='suspended') ctx.resume();
-    const o=ctx.createOscillator(), g=ctx.createGain();
-    o.type=type||'sine'; o.frequency.setValueAtTime(f, ctx.currentTime);
-    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,slide), ctx.currentTime+d);
-    g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(v||0.5, ctx.currentTime+0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+d);
-    o.connect(g); g.connect(master); o.start(); o.stop(ctx.currentTime+d+0.03);
+    const A = Aud; if(!A.ready || settings.sfx <= 0) return;
+    A.resume();
+    const t = A.ctx.currentTime;
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f, t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,slide), t+d);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v || 0.5, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+d);
+    o.connect(g); g.connect(A.sfxGain); o.start(t); o.stop(t+d+0.03);
   }
-  return { init,
+  return { init(){ Aud.init(); },
     gem(){ tone(880,.10,'triangle',.38,1500); },
     jump(){ tone(300,.13,'sine',.32,620); },
     jump2(){ tone(520,.16,'triangle',.34,1080); },
     land(){ tone(150,.07,'sine',.2,90); },
     boost(){ tone(260,.32,'sawtooth',.26,900); },
     crumble(){ tone(120,.2,'square',.1,55); },
+    burn(){ tone(90,.34,'sawtooth',.34,44); },
     die(){ tone(500,.55,'sawtooth',.4,40); setTimeout(()=>tone(180,.7,'sine',.25,32),60); },
     clear(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.26,'triangle',.3),i*95)); },
     turn(){ tone(500,.12,'sine',.13,760); },
@@ -462,12 +657,148 @@ const Sfx = (()=>{
     buy(){ [660,880,1180].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.28),i*80)); } };
 })();
 
+/* --------------------------------- music --------------------------------
+   A live synth-rock score in the spirit of the 16-bit racing soundtracks:
+   driving sixteenth-note bass arpeggios under a punchy pulse lead, backbeat
+   drums and a sustained pad. Nothing is sampled — every note is generated, so
+   the soundtrack costs no download and follows you between biomes.
+
+   Notes are queued slightly ahead on the audio clock by a coarse timer (the
+   standard lookahead pattern) because setInterval on its own is far too
+   jittery to hold a groove.                                                 */
+const Music = (()=>{
+  const STEPS = 16, BARS = 4, TOTAL = STEPS*BARS;
+  const LOOKAHEAD = 0.12, TICK = 25;
+  const MIN = [0,3,7], MAJ = [0,4,7];
+  const mtof = m => 440 * Math.pow(2, (m-69)/12);
+
+  /* one score per biome: key, harmony, melody and timbre all shift with the world */
+  const SCORES = [
+    { tempo:140, root:57, prog:[0,-4,3,-2], qual:[MIN,MAJ,MAJ,MAJ],
+      lead:[12,12,10,7, 10,12,15,12, 7,10,12,10, 7,5,3,5],
+      leadWave:'square', bassWave:'sawtooth', padWave:'sawtooth',
+      cutoff:2700, leadGain:0.16, padGain:0.055 },
+    { tempo:126, root:62, prog:[0,-5,2,-3], qual:[MAJ,MAJ,MIN,MAJ],
+      lead:[7,9,12,9, 7,4,7,9, 12,14,12,9, 7,4,2,4],
+      leadWave:'triangle', bassWave:'sawtooth', padWave:'triangle',
+      cutoff:3400, leadGain:0.17, padGain:0.075 },
+    { tempo:150, root:52, prog:[0,-4,3,-2], qual:[MIN,MAJ,MAJ,MAJ],
+      lead:[12,15,14,12, 10,12,10,7, 12,15,17,15, 14,12,10,7],
+      leadWave:'sawtooth', bassWave:'square', padWave:'sawtooth',
+      cutoff:2200, leadGain:0.145, padGain:0.05 },
+    { tempo:122, root:55, prog:[0,-2,5,0], qual:[MAJ,MAJ,MAJ,MIN],
+      lead:[7,7,9,11, 12,11,9,7, 4,7,9,7, 4,2,0,2],
+      leadWave:'triangle', bassWave:'sawtooth', padWave:'sawtooth',
+      cutoff:2600, leadGain:0.16, padGain:0.08 }
+  ];
+  const KICK  = [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0];
+  const SNARE = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1];
+  const HAT   = [2,1,2,1, 2,1,2,1, 2,1,2,1, 2,1,2,1];
+  const LEADR = [1,0,1,0, 1,0,0,1, 0,1,0,1, 1,0,1,0];
+  const BASSA = [0,1,2,1, 0,1,2,3, 0,1,2,1, 2,1,0,1];
+
+  let timer=null, nextTime=0, step=0, started=false;
+  let biome=0, pending=null, intensity=1, noiseBuf=null;
+
+  function noise(){
+    const A=Aud; if(noiseBuf) return noiseBuf;
+    const n = (A.ctx.sampleRate*0.4)|0;
+    noiseBuf = A.ctx.createBuffer(1, n, A.ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i] = Math.random()*2-1;
+    return noiseBuf;
+  }
+  function voice(t, freq, dur, wave, gain, cutoff, detune){
+    const A=Aud;
+    const o=A.ctx.createOscillator(), g=A.ctx.createGain(), f=A.ctx.createBiquadFilter();
+    o.type = wave; o.frequency.value = freq; if(detune) o.detune.value = detune;
+    f.type='lowpass'; f.frequency.value = cutoff || 3000; f.Q.value = 1;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(f); f.connect(g); g.connect(A.musicGain);
+    o.start(t); o.stop(t+dur+0.02);
+  }
+  function drumKick(t){
+    const A=Aud;
+    const o=A.ctx.createOscillator(), g=A.ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(150,t);
+    o.frequency.exponentialRampToValueAtTime(44, t+0.13);
+    g.gain.setValueAtTime(0.42*intensity, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.24);
+    o.connect(g); g.connect(A.musicGain); o.start(t); o.stop(t+0.26);
+  }
+  function drumNoise(t, dur, hp, gain){
+    const A=Aud;
+    const src=A.ctx.createBufferSource(); src.buffer=noise();
+    const f=A.ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=hp;
+    const g=A.ctx.createGain();
+    g.gain.setValueAtTime(gain*intensity, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    src.connect(f); f.connect(g); g.connect(A.musicGain);
+    src.start(t); src.stop(t+dur+0.02);
+  }
+  function scheduleStep(i, t){
+    const S = SCORES[biome];
+    const bar = (i/STEPS)|0, s = i%STEPS;
+    const chordRoot = S.root + S.prog[bar];
+    const triad = S.qual[bar];
+
+    const bi = BASSA[s];
+    const bn = chordRoot - 12 + (bi<3 ? triad[bi] : 12);
+    voice(t, mtof(bn), 0.16, S.bassWave, 0.20, S.cutoff*0.55);
+
+    if(s===0) for(let k=0;k<3;k++)
+      voice(t, mtof(chordRoot+triad[k]), (60/S.tempo)*4*0.95, S.padWave,
+            S.padGain*Math.max(0.4,intensity), S.cutoff*0.7, k===1?7:-5);
+
+    if(intensity > 0.45 && LEADR[s]){
+      const deg = S.lead[(bar*4 + (s>>2)) % S.lead.length];
+      voice(t, mtof(chordRoot+12+deg), 0.19, S.leadWave, S.leadGain*intensity, S.cutoff, 4);
+      voice(t, mtof(chordRoot+12+deg), 0.19, S.leadWave, S.leadGain*0.5*intensity, S.cutoff, -6);
+    }
+    if(intensity > 0.45){
+      if(KICK[s])  drumKick(t);
+      if(SNARE[s]) drumNoise(t, 0.17, 1300, 0.26);
+      drumNoise(t, HAT[s]===2 ? 0.035 : 0.022, 7200, HAT[s]===2 ? 0.055 : 0.03);
+    }
+  }
+  function loop(){
+    if(!Aud.ready) return;
+    const S = SCORES[biome];
+    const spb = 60 / S.tempo / 4;
+    while(nextTime < Aud.ctx.currentTime + LOOKAHEAD){
+      scheduleStep(step, nextTime);
+      nextTime += spb;
+      step++;
+      if(step >= TOTAL){ step = 0; if(pending !== null){ biome = pending; pending = null; } }
+    }
+  }
+  return {
+    start(){
+      if(started || !Aud.ready) return;
+      started = true; nextTime = Aud.ctx.currentTime + 0.12; step = 0;
+      timer = setInterval(loop, TICK);
+    },
+    setBiome(i){ if(i === biome || i === pending) return; pending = i; },
+    setIntensity(v){ intensity = v; },
+    tempoOf(i){ return SCORES[i % SCORES.length].tempo; },
+    get on(){ return started; }
+  };
+})();
+
 /* ------------------------------- constants ----------------------------- */
 const LANES = 4, LANE_W = 3.2, HALF = LANE_W*LANES/2, TILE_LEN = 3.2, TILE_TH = 0.5;
 const LANE_X = []; for(let i=0;i<LANES;i++) LANE_X.push(-HALF + LANE_W*(i+0.5));
 
 const T_STD = 0, T_CRUMBLE = 1, T_BOOST = 2;
-const CRUMBLE_DELAY = 0.5;
+/* Each biome contributes one signature tile so the worlds play differently,
+   not just look different. Two rules keep every level solvable: types that are
+   always solid (slip, brittle) may sit on the guaranteed route, while types
+   that can vanish or kill you (phase, magma) are confined to optional filler. */
+const T_SLIP = 3, T_MAGMA = 4, T_BRITTLE = 5, T_PHASE = 6;
+const ALWAYS_SOLID = { 3:true, 5:true };
+const CRUMBLE_DELAY = 0.5, BRITTLE_DELAY = 0.28;
 const VOID_DEATH  = -6;      /* fall this far below the floor plane and the run is over */
 const VOID_LOCK   = -0.85;   /* past here you can no longer be caught by a tile         */
 const COYOTE = 0.11, JUMP_BUFFER = 0.14, STEER_SPEED = 11.5;
@@ -492,7 +823,9 @@ const THEMES = [
     amb:0x5a36cc, ambI:0.30, dir:0x9ec6ff, dirI:0.32, pt:0xff2bd6, ptI:1.3,
     star:0x9fdcff, starSize:0.9, tileRough:0.55, tileMetal:0.2,
     mote:{ color:0x66e0ff, size:0.30, drift:[0,0,26], swirl:0.5, n:340 },
-    prop:{ kind:'panel', color:0x1a0f3a, emis:0x00e5ff, ring:0x00e5ff, ringBar:0.30 } },
+    prop:{ kind:'panel', color:0x1a0f3a, emis:0x00e5ff, ring:0x00e5ff, ringBar:0.30 },
+    sig:T_PHASE, sigName:'Phase tiles blink in and out — cross on the beat',
+    sigColor:0x0d2440, sigEmis:0x00e5ff, sigEmisI:1.8 },
 
   { name:'Ice Nebula', short:'Ice',
     bgTop:0xdff2ff, bgBot:0x14456f, fog:0xa9cfe6, fogNear:30, fogFar:160,
@@ -503,7 +836,9 @@ const THEMES = [
     amb:0xd6ecff, ambI:0.40, dir:0xffffff, dirI:0.58, pt:0x6fc9ff, ptI:1.0,
     star:0xffffff, starSize:1.15, tileRough:0.35, tileMetal:0.1,
     mote:{ color:0xffffff, size:0.34, drift:[1.2,-3.4,18], swirl:1.4, n:420 },
-    prop:{ kind:'shard', color:0xbfe4f5, emis:0x2f9fd0, ring:0x8ff0ff, ringBar:0.42 } },
+    prop:{ kind:'shard', color:0xbfe4f5, emis:0x2f9fd0, ring:0x8ff0ff, ringBar:0.42 },
+    sig:T_SLIP, sigName:'Black ice — no grip, steer early',
+    sigColor:0x9fe8ff, sigEmis:0x39c8ff, sigEmisI:1.0 },
 
   { name:'Volcanic Void', short:'Volcanic',
     bgTop:0x4a1206, bgBot:0x090302, fog:0x2a0a04, fogNear:20, fogFar:138,
@@ -514,7 +849,9 @@ const THEMES = [
     amb:0x6b2a12, ambI:0.32, dir:0xffb27a, dirI:0.40, pt:0xff4400, ptI:1.4,
     star:0xffb27a, starSize:1.0, tileRough:0.85, tileMetal:0.15,
     mote:{ color:0xff8a2a, size:0.28, drift:[0.6,4.2,14], swirl:1.1, n:460 },
-    prop:{ kind:'rock', color:0x241b17, emis:0xff3c00, ring:0xff5a1e, ringBar:0.5 } },
+    prop:{ kind:'rock', color:0x241b17, emis:0xff3c00, ring:0xff5a1e, ringBar:0.5 },
+    sig:T_MAGMA, sigName:'Magma vents erupt in waves — do not be standing there',
+    sigColor:0x1a0d07, sigEmis:0xff4400, sigEmisI:0.7 },
 
   { name:'Ancient Temple Space', short:'Temple',
     bgTop:0x7a5416, bgBot:0x120c04, fog:0x2e2109, fogNear:26, fogFar:165,
@@ -525,8 +862,25 @@ const THEMES = [
     amb:0xffd9a0, ambI:0.34, dir:0xffe8b0, dirI:0.48, pt:0xffb03a, ptI:1.2,
     star:0xffe6b0, starSize:1.0, tileRough:0.6, tileMetal:0.5,
     mote:{ color:0xffd98a, size:0.26, drift:[0.4,0.7,10], swirl:0.6, n:300 },
-    prop:{ kind:'pillar', color:0x8a6c2e, emis:0x6b4a12, ring:0xffd77a, ringBar:0.46 } }
+    prop:{ kind:'pillar', color:0x8a6c2e, emis:0x6b4a12, ring:0xffd77a, ringBar:0.46 },
+    sig:T_BRITTLE, sigName:'Rotten stone — it gives way almost instantly',
+    sigColor:0x6d5c3c, sigEmis:0xc98a20, sigEmisI:1.1 }
 ];
+
+/* Cycle clocks for the tiles that pulse. Periods come from each biome's musical
+   tempo so the world breathes in time with its own soundtrack, and they are
+   derived from game time so they behave identically with the music muted. */
+let phaseOnGroup = 0, magmaPhase = [0,0];
+function updateBiomeClocks(themeIdx, t){
+  const beat = 60 / Music.tempoOf(themeIdx);
+  phaseOnGroup = Math.floor(t / (beat*2)) % 2;
+  const period = beat*3;
+  for(let g=0; g<2; g++){
+    const f = (((t + g*period*0.5) % period) + period) % period / period;
+    magmaPhase[g] = f < 0.58 ? 0 : (f < 0.78 ? 1 : 2);   /* calm | warning | erupting */
+  }
+}
+const magmaErupting = t => magmaPhase[t.grp] === 2;
 
 /* ---- CSS palette derived from the live theme, so the UI wears the biome ---- */
 const _cA = new THREE.Color(), _cB = new THREE.Color(), _cT = new THREE.Color();
@@ -639,6 +993,20 @@ const CHARS = [
     color:0xff8a1e, trail:0xffd84d, css:'#ff8a1e',
     speed:1.27, jump:1.14, grav:1.00, steer:1.30, slip:1, shape:'skater', unlockLevel:6, cost:1000 }
 ];
+/* Cosmetic trails exist so gems keep meaning something after both characters
+   are unlocked — otherwise the collecting loop dies the moment you can afford
+   everything. Purely visual: none of them touch the physics. */
+const TRAILS = [
+  { id:'stock',  name:'Stock',    cost:0,    a:null,     b:null     },
+  { id:'ember',  name:'Ember',    cost:250,  a:0xffb020, b:0xff2a00 },
+  { id:'prism',  name:'Prism',    cost:450,  a:0x00ffd5, b:0xb15cff },
+  { id:'frost',  name:'Frost',    cost:600,  a:0xffffff, b:0x4fc3ff },
+  { id:'void',   name:'Void',     cost:850,  a:0xb15cff, b:0x1a0033 },
+  { id:'solar',  name:'Solar',    cost:1200, a:0xfff3a0, b:0xff6a00 }
+];
+const trailById = id => TRAILS.find(t=>t.id===id) || TRAILS[0];
+const trailOwned = t => t.cost === 0 || (save.trails || []).indexOf(t.id) >= 0;
+
 const charById = id => CHARS.find(c=>c.id===id) || CHARS[0];
 const charUnlocked = c => c.cost===0 || save.chars.indexOf(c.id)>=0 || save.unlockedLevel>=c.unlockLevel;
 
@@ -666,6 +1034,7 @@ function levelDef(n){
     boost:  Math.min(0.11, 0.045 + k*0.005),
     gem:    0.30,
     turn:   Math.min(0.30, 0.12 + k*0.019),
+    sig:    Math.min(0.34, 0.10 + k*0.022),   /* how much of the biome's own tile appears */
     gateEvery: Math.max(17, 30-k),
     gap:    Math.min(0.26, 0.05 + k*0.019),
     gap2:   Math.max(0, Math.min(0.55, (k-2)*0.06)),
@@ -706,18 +1075,23 @@ function generateLevel(def, startFace, startLane){
     for(let f=0;f<4;f++) for(let l=0;l<LANES;l++) if(grid[r][f][l]) return false;
     return true;
   }
+  const SIG = THEMES[def.theme].sig;
+  const sigOnPath = !!ALWAYS_SOLID[SIG];
+
   function put(r,f,l,type){
     if(r<0||r>=rows) return null;
     f = faceMod(f);
     if(grid[r][f][l]) return grid[r][f][l];
-    const t = { row:r, face:f, lane:l, type:type, idx:-1, state:0, timer:0, fall:0, tumble:0, gr:0, seg:null };
+    const t = { row:r, face:f, lane:l, type:type, idx:-1, state:0, timer:0,
+                fall:0, tumble:0, gr:0, seg:null, grp:((r/4)|0)%2, mk:'' };
     grid[r][f][l] = t; tiles.push(t); return t;
   }
   function pathType(r){
     if(r < RING_ROWS+2) return T_STD;
     const x = rnd();
     if(x < def.boost) return T_BOOST;
-    if(x < def.boost + def.crumble) return T_CRUMBLE;
+    if(sigOnPath && x < def.boost + def.sig) return SIG;
+    if(x < def.boost + def.sig + def.crumble) return T_CRUMBLE;
     return T_STD;
   }
   function putPath(r,f,l){
@@ -812,8 +1186,9 @@ function generateLevel(def, startFace, startLane){
       if(!allowed(rr,f,l)) continue;
       if(rnd() > def.fill) continue;
       let type = T_STD; const x = rnd();
-      if(x < def.crumble*0.75) type = T_CRUMBLE;
-      else if(x < def.crumble*0.75 + def.boost*0.5) type = T_BOOST;
+      if(x < def.sig) type = SIG;                       /* biome flavour, path or not */
+      else if(x < def.sig + def.crumble*0.7) type = T_CRUMBLE;
+      else if(x < def.sig + def.crumble*0.7 + def.boost*0.5) type = T_BOOST;
       put(rr,f,l,type);
     }
   }
@@ -853,6 +1228,62 @@ function generateLevel(def, startFace, startLane){
   }
 
   return { def, rows, grid, tiles, gems, props, endFace:faceMod(face), endLane:lane };
+}
+
+/* =========================================================================
+   TUTORIAL
+   A hand-built opening that introduces one idea at a time. The generator is
+   great at variety and hopeless at teaching, so this level is authored by hand
+   and every prompt is tied to a row rather than a timer — nobody gets rushed.
+   ========================================================================= */
+const TUTORIAL_STEPS = [
+  { row:6,   text:'Steer with <b>A</b> / <b>D</b>', touch:'<b>Drag</b> left or right to steer' },
+  { row:34,  text:'Run past the edge — that wall becomes your floor', touch:'Drag to the edge — that wall becomes your floor' },
+  { row:66,  text:'<b>Space</b> to jump the gap', touch:'<b>Flick up</b> to jump the gap' },
+  { row:96,  text:'Wider gap — tap <b>Space</b> twice to double jump', touch:'Wider gap — <b>flick up twice</b> to double jump' },
+  { row:128, text:'Cracked tiles fall away — keep moving', touch:'Cracked tiles fall away — keep moving' },
+  { row:158, text:'Glowing pads launch you forward', touch:'Glowing pads launch you forward' },
+  { row:186, text:'That is everything. Good luck.', touch:'That is everything. Good luck.' }
+];
+
+function generateTutorial(){
+  const rows = 210;
+  const grid = new Array(rows);
+  for(let r=0;r<rows;r++){
+    grid[r] = [new Array(LANES),new Array(LANES),new Array(LANES),new Array(LANES)];
+    for(let f=0;f<4;f++) for(let l=0;l<LANES;l++) grid[r][f][l] = null;
+  }
+  const tiles=[], gems=[], props=[];
+  function put(r,f,l,type){
+    if(r<0||r>=rows) return null;
+    f = faceMod(f);
+    if(grid[r][f][l]) return grid[r][f][l];
+    const t = { row:r, face:f, lane:l, type:type, idx:-1, state:0, timer:0,
+                fall:0, tumble:0, gr:0, seg:null, grp:((r/4)|0)%2, mk:'' };
+    grid[r][f][l] = t; tiles.push(t); return t;
+  }
+  const band = (a,b,f,lanes,type)=>{ for(let r=a;r<=b;r++) for(const l of lanes) put(r,f,l,type||T_STD); };
+  const ALL = [0,1,2,3];
+
+  band(0, 30, 0, ALL);                         /* 1. wide open floor: just steer      */
+  band(28, 44, 0, [2,3]);                      /* 2. floor narrows to the right edge  */
+  band(28, 60, 1, [0,1,2,3]);                  /*    wall waiting round the corner     */
+  band(61, 66, 1, ALL);
+  /* 3. single-jump gap (rows 67-68 empty), generous landing strip */
+  band(69, 88, 1, ALL);
+  /* 4. double-jump gap (rows 89-92 empty) */
+  band(93, 120, 1, ALL);
+  band(121, 126, 1, ALL, T_CRUMBLE);           /* 5. crumbling run                    */
+  band(127, 150, 1, ALL);
+  band(151, 152, 1, ALL, T_BOOST);             /* 6. boost pads                       */
+  band(153, rows-1, 1, ALL);
+
+  for(let r=8;r<rows-6;r+=5) if(grid[r][1][1] || grid[r][0][1])
+    gems.push({ row:r, face:grid[r][1][1]?1:0, lane:1, h:1.5, idx:-1, taken:false, spin:0, gr:0 });
+  for(let r=12;r<rows-10;r+=34)
+    props.push({ kind:'ring', row:r, scale:1, rot:0 });
+
+  return { def:levelDef(1), rows, grid, tiles, gems, props, endFace:1, endLane:1, isTutorial:true };
 }
 
 /* =========================================================================
@@ -916,6 +1347,61 @@ function seedMotes(){
 }
 seedMotes();
 
+/* ---------------- post-processing + quality ----------------
+   Bloom is what makes the neon and magma read as *emitting* light rather than
+   being painted bright, so it is on wherever the machine can afford it. The
+   whole pipeline is optional: if the passes failed to load, or the tier says
+   no, we fall straight back to rendering the scene directly. */
+let composer = null, bloomPass = null, useBloom = false;
+function initComposer(){
+  if(!window.__BLOOM_OK) return;
+  try{
+    composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    /* threshold kept high on purpose: only genuinely emissive things (magma
+       veins, gems, boost pads) should bloom. Lower values wash the coloured
+       corner rails out to white and the biome loses its palette. */
+    bloomPass = new THREE.UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight), 0.62, 0.55, 0.88);
+    composer.addPass(bloomPass);
+  }catch(e){ composer = null; bloomPass = null; }
+}
+
+function applyQuality(tier){
+  if(!TIERS[tier]) tier = 'high';
+  activeTier = tier;
+  const q = TIERS[tier];
+  useBloom = !!(q.bloom && composer);
+  if(bloomPass){
+    bloomPass.strength = tier === 'ultra' ? 0.80 : 0.62;
+    bloomPass.radius   = tier === 'ultra' ? 0.62 : 0.55;
+  }
+  if(typeof syncSize === 'function') syncSize(true);
+  moteGeo.setDrawRange(0, Math.round(MOTE_MAX * q.motes));
+  starGeo.setDrawRange(0, Math.round(STAR_COUNT * q.stars));
+  for(const seg of run.segments) showSegProps(seg, q.props);
+  reapplyTheme();
+}
+function currentTier(){ return settings.quality === 'auto' ? activeTier : settings.quality; }
+
+/* Auto mode keeps watching the frame rate and steps *down* if the machine
+   cannot hold it. It never steps back up, because a tier that oscillates is
+   worse than one that is slightly too low. */
+let fpsAccum = 0, fpsFrames = 0, fpsCooldown = 2.5;
+function watchPerformance(dt){
+  if(settings.quality !== 'auto') return;
+  if(fpsCooldown > 0){ fpsCooldown -= dt; return; }
+  fpsAccum += dt; fpsFrames++;
+  if(fpsAccum < 2) return;
+  const fps = fpsFrames / fpsAccum;
+  fpsAccum = 0; fpsFrames = 0;
+  const i = TIER_ORDER.indexOf(activeTier);
+  if(fps < 45 && i > 0){
+    applyQuality(TIER_ORDER[i-1]);
+    fpsCooldown = 4;
+  }
+}
+
 /* =========================================================================
    PLAYER
    ========================================================================= */
@@ -971,7 +1457,9 @@ function buildPlayer(ch){
   playerGroup.add(djRing);
   djT = 0;
 
-  const cA=new THREE.Color(ch.trail), cB=new THREE.Color(ch.color);
+  const tr = trailById(save.trail);
+  const cA=new THREE.Color(tr.a !== null ? tr.a : ch.trail),
+        cB=new THREE.Color(tr.b !== null ? tr.b : ch.color);
   const col = trailGeo.attributes.color.array;
   for(let i=0;i<TRAIL_N;i++){
     const t=1-i/TRAIL_N, f=t*t*t*0.7;
@@ -1013,47 +1501,80 @@ function gemMatrix(g,spin,out){
   return out.compose(_v,_q,_s);
 }
 
-const run = { segments:[], nextLevel:1, startLevel:1, activeStart:-1, retryLevel:1 };
+const run = { segments:[], nextLevel:1, startLevel:1, activeStart:-1, retryLevel:1,
+               tutorial:false, tutStep:0 };
 
-function buildSegment(levelNum, rowStart, startFace, startLane){
+function buildSegment(levelNum, rowStart, startFace, startLane, tutorial){
   const def = levelDef(levelNum);
   const th  = THEMES[def.theme];
-  const level = generateLevel(def, startFace, startLane);
+  const level = tutorial ? generateTutorial() : generateLevel(def, startFace, startLane);
   const seg = { levelNum, def, th, level, rowStart, endRow:rowStart+level.rows,
-                meshes:[], mats:[], geos:[], texs:[], tileMesh:{}, gemMesh:null,
+                meshes:[], mats:[], geos:[], texs:[], propMeshes:[], tileMesh:{}, gemMesh:null,
+                phaseMesh:[null,null], magmaMesh:[null,null], magmaMats:null,
                 gateZ:-(rowStart+level.rows)*TILE_LEN };
 
   for(const t of level.tiles) { t.gr = rowStart + t.row; t.seg = seg; }
   for(const g of level.gems)    g.gr = rowStart + g.row;
   for(const p of level.props)   p.gr = rowStart + p.row;
 
-  /* --- tiles: one instanced draw call per type --- */
-  const buckets = {0:[],1:[],2:[]};
-  for(const t of level.tiles) buckets[t.type].push(t);
+  /* --- tiles: one instanced draw call per material.
+         Phase and magma tiles are split into two alternating banks so the whole
+         bank can be flipped at once by toggling visibility or swapping the
+         material, instead of rewriting thousands of instance matrices. --- */
   const tileGeo = new THREE.BoxGeometry(LANE_W-0.22, TILE_TH, TILE_LEN-0.22);
   seg.geos.push(tileGeo);
   const skin = tileSkin(def.theme), crack = crackSkin();
   seg.texs.push(skin.map, skin.emissiveMap, crack);
 
-  const matFor = {
-    0: new THREE.MeshStandardMaterial({ color:0xffffff, map:skin.map,
+  const std = () => new THREE.MeshStandardMaterial({ color:0xffffff, map:skin.map,
         emissive:th.tileEmis, emissiveMap:skin.emissiveMap, emissiveIntensity:th.tileEmisI,
-        roughness:th.tileRough, metalness:th.tileMetal }),
-    1: new THREE.MeshStandardMaterial({ color:th.crum,
-        emissive:th.crumEmis, emissiveMap:crack, emissiveIntensity:th.crumEmisI,
-        roughness:.9, metalness:.1 }),
-    2: new THREE.MeshStandardMaterial({ color:th.boost, emissive:th.boostEmis,
-        emissiveIntensity:th.boostEmisI, roughness:.3, metalness:.4 })
-  };
-  for(const type of [0,1,2]){
-    const list = buckets[type], mat = matFor[type];
+        roughness:th.tileRough, metalness:th.tileMetal });
+  function matFor(type){
+    switch(type){
+      case T_CRUMBLE: return new THREE.MeshStandardMaterial({ color:th.crum,
+        emissive:th.crumEmis, emissiveMap:crack, emissiveIntensity:th.crumEmisI, roughness:.9, metalness:.1 });
+      case T_BOOST:   return new THREE.MeshStandardMaterial({ color:th.boost,
+        emissive:th.boostEmis, emissiveIntensity:th.boostEmisI, roughness:.3, metalness:.4 });
+      case T_SLIP:    return new THREE.MeshStandardMaterial({ color:th.sigColor,
+        emissive:th.sigEmis, emissiveIntensity:th.sigEmisI, roughness:.04, metalness:.75 });
+      case T_BRITTLE: return new THREE.MeshStandardMaterial({ color:th.sigColor,
+        emissive:th.sigEmis, emissiveMap:crack, emissiveIntensity:th.sigEmisI, roughness:.95, metalness:.05 });
+      case T_PHASE:   return new THREE.MeshStandardMaterial({ color:th.sigColor,
+        emissive:th.sigEmis, emissiveIntensity:th.sigEmisI, roughness:.25, metalness:.5,
+        transparent:true, opacity:0.92 });
+      case T_MAGMA:   return new THREE.MeshStandardMaterial({ color:th.sigColor,
+        emissive:th.sigEmis, emissiveMap:crack, emissiveIntensity:th.sigEmisI, roughness:.85, metalness:.1 });
+      default:        return std();
+    }
+  }
+  const buckets = {};
+  for(const t of level.tiles){
+    t.mk = (t.type === T_PHASE || t.type === T_MAGMA) ? (t.type + '_' + t.grp) : String(t.type);
+    (buckets[t.mk] = buckets[t.mk] || []).push(t);
+  }
+  for(const key in buckets){
+    const list = buckets[key];
+    const type = parseInt(key, 10);
+    const mat  = matFor(type);
     seg.mats.push(mat);
-    if(!list.length) continue;
     const im = new THREE.InstancedMesh(tileGeo, mat, list.length);
     im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for(let i=0;i<list.length;i++){ list[i].idx = i; im.setMatrixAt(i, tileMatrix(list[i], _m4)); }
     im.instanceMatrix.needsUpdate = true;
-    tunnel.add(im); seg.meshes.push(im); seg.tileMesh[type] = im;
+    tunnel.add(im); seg.meshes.push(im); seg.tileMesh[key] = im;
+    if(type === T_PHASE) seg.phaseMesh[parseInt(key.split('_')[1],10)] = im;
+    if(type === T_MAGMA) seg.magmaMesh[parseInt(key.split('_')[1],10)] = im;
+  }
+  /* magma needs a calm / warning / erupting look, swapped wholesale per bank */
+  if(seg.magmaMesh[0] || seg.magmaMesh[1]){
+    seg.magmaMats = [
+      matFor(T_MAGMA),
+      new THREE.MeshStandardMaterial({ color:0x3a1408, emissive:0xff7a10,
+        emissiveMap:crack, emissiveIntensity:2.2, roughness:.8, metalness:.1 }),
+      new THREE.MeshStandardMaterial({ color:0xff5a10, emissive:0xffd070,
+        emissiveMap:crack, emissiveIntensity:4.0, roughness:.5, metalness:.1 })
+    ];
+    seg.mats.push(seg.magmaMats[1], seg.magmaMats[2]);
   }
 
   /* --- gems --- */
@@ -1083,6 +1604,7 @@ function buildSegment(levelNum, rowStart, startFace, startLane){
 
   /* --- environment props --- */
   buildProps(seg, level, th);
+  showSegProps(seg, (TIERS[activeTier] || TIERS.high).props);
 
   /* --- the seam marker you run through --- */
   const gateMat = new THREE.MeshBasicMaterial({ color:th.gate, transparent:true, opacity:.95 });
@@ -1127,7 +1649,7 @@ function buildProps(seg, level, th){
       }
     }
     im.instanceMatrix.needsUpdate = true;
-    tunnel.add(im); seg.meshes.push(im);
+    tunnel.add(im); seg.meshes.push(im); seg.propMeshes.push(im);
   }
 
   if(deb.length){
@@ -1149,9 +1671,10 @@ function buildProps(seg, level, th){
       im.setMatrixAt(i, _m4.compose(_v,_q,_s));
     }
     im.instanceMatrix.needsUpdate = true;
-    tunnel.add(im); seg.meshes.push(im);
+    tunnel.add(im); seg.meshes.push(im); seg.propMeshes.push(im);
   }
 }
+function showSegProps(seg, on){ for(const m of seg.propMeshes) m.visible = on; }
 
 function disposeSegment(seg){
   for(const m of seg.meshes) tunnel.remove(m);
@@ -1174,6 +1697,7 @@ function tileAt(gr, face, lane){
   const s = segAt(gr); if(!s) return null;
   const t = s.level.grid[gr - s.rowStart][faceMod(face)][lane];
   if(!t || t.state >= 2) return null;
+  if(t.type === T_PHASE && t.grp !== phaseOnGroup) return null;   /* phased out */
   return t;
 }
 const laneAt = lat => clamp(Math.round((lat + HALF - LANE_W*0.5)/LANE_W), 0, LANES-1);
@@ -1198,6 +1722,37 @@ function groundUnder(gr, face, lat){
   return null;
 }
 
+/* A beacon left on the last tile you were safely standing on. Dying tells you
+   nothing on its own; seeing exactly where you left the floor does. */
+const markerMat = new THREE.MeshBasicMaterial({ color:0xff3b60, transparent:true,
+  opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide });
+const deathMarker = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W-0.3, TILE_LEN-0.3), markerMat);
+deathMarker.rotation.x = -Math.PI/2; deathMarker.visible = false; deathMarker.frustumCulled = false;
+tunnel.add(deathMarker);
+const markerBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.42, 0.42, 40, 10, 1, true),
+  new THREE.MeshBasicMaterial({ color:0xff3b60, transparent:true, opacity:0,
+    blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide }));
+markerBeam.visible = false; markerBeam.frustumCulled = false;
+tunnel.add(markerBeam);
+
+function placeDeathMarker(){
+  if(P.lastSafe.row < 0){ deathMarker.visible = markerBeam.visible = false; return; }
+  const L = P.lastSafe;
+  toTunnel(L.face, LANE_X[L.lane], 0.06, -L.row*TILE_LEN, _v);
+  deathMarker.position.copy(_v);
+  /* lay the quad flat on whichever wall was the floor: spin it to that face,
+     then tip it from upright into the ground plane */
+  deathMarker.quaternion.setFromEuler(new THREE.Euler(0, 0, faceAngle(L.face)));
+  deathMarker.rotateX(-Math.PI/2);
+  toTunnel(L.face, LANE_X[L.lane], 20, -L.row*TILE_LEN, _v);
+  markerBeam.position.copy(_v);
+  markerBeam.quaternion.setFromEuler(new THREE.Euler(0,0,faceAngle(L.face)));
+  deathMarker.visible = markerBeam.visible = true;
+  markerMat.opacity = 0.85; markerBeam.material.opacity = 0.18;
+}
+function hideDeathMarker(){ deathMarker.visible = markerBeam.visible = false; }
+
 /* =========================================================================
    GAME STATE
    ========================================================================= */
@@ -1207,15 +1762,16 @@ let mode = MODE.LOAD;
 const P = {
   ch:null, face:0, lat:0, h:0, z:0, vLat:0, vH:0,
   speed:0, baseSpeed:0, boost:0,
-  grounded:false, coyote:0, jumpBuf:0, voided:false, jumps:0,
+  grounded:false, coyote:0, jumpBuf:0, voided:false, jumps:0, onSlip:false,
   gems:0, dist:0, score:0, segGems:0, segDist:0,
   levelNum:1, cleared:0,
   rot:0, rotTarget:0, camX:0, camY:0,
-  time:0, dead:false, deadT:0, row:0
+  time:0, dead:false, deadT:0, row:0,
+  lastSafe:{ row:-1, face:0, lane:0 }
 };
 const activeCrumbles = [];
 
-function startRun(startLevel, chId){
+function startRun(startLevel, chId, tutorial){
   startLevel = clamp(startLevel|0, 1, 999);
   clearSegments();
   P.ch = charById(chId || save.selected);
@@ -1224,7 +1780,9 @@ function startRun(startLevel, chId){
   run.startLevel = startLevel;
   run.retryLevel = startLevel;
   run.nextLevel  = startLevel;
-  run.segments.push(buildSegment(startLevel, 0, 0, 1));
+  run.tutorial   = !!tutorial;
+  run.tutStep    = 0;
+  run.segments.push(buildSegment(startLevel, 0, 0, 1, tutorial));
   run.activeStart = 0;
 
   const seg = run.segments[0];
@@ -1236,6 +1794,7 @@ function startRun(startLevel, chId){
   P.levelNum = startLevel; P.cleared = 0;
   P.rot = 0; P.rotTarget = 0; P.camX = 0; P.camY = 0;
   P.time = 0; P.dead = false; P.deadT = 0; P.row = rowAt(P.z);
+  P.lastSafe.row = -1; hideDeathMarker();
 
   activeCrumbles.length = 0;
   tunnel.rotation.z = 0;
@@ -1252,7 +1811,18 @@ function startRun(startLevel, chId){
   $('hud').classList.add('on');
   save.runs = (save.runs|0)+1; persist();
 
-  hideAll(); mode = MODE.PLAY; updateHUD();
+  hideAll(); mode = MODE.PLAY; Music.setIntensity(tutorial ? 0.4 : 1);
+  $('tutTip').classList.toggle('hidden', !tutorial);
+  if(tutorial) showTutStep(0);
+  updateHUD();
+}
+
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+function showTutStep(i){
+  const st = TUTORIAL_STEPS[i]; if(!st) return;
+  $('tutTip').innerHTML = isTouch ? st.touch : st.text;
+  const el = $('tutTip');
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
 
 function setHudLevel(seg){
@@ -1270,7 +1840,7 @@ function applyTheme(a, b, t){
   if(!scene.fog) scene.fog = new THREE.Fog(0,1,2);
   scene.fog.color.copy(_fog);
   scene.fog.near = lerp(a.fogNear, b.fogNear, t);
-  scene.fog.far  = lerp(a.fogFar,  b.fogFar,  t);
+  scene.fog.far  = lerp(a.fogFar,  b.fogFar,  t) * (TIERS[activeTier] || TIERS.high).fogScale;
   renderer.setClearColor(_fog, 1);
   sky.material.uniforms.top.value.setHex(a.bgTop).lerp(_cT.setHex(b.bgTop), t);
   sky.material.uniforms.bot.value.setHex(a.bgBot).lerp(_cT.setHex(b.bgBot), t);
@@ -1289,7 +1859,11 @@ function applyTheme(a, b, t){
                 lerp(a.mote.drift[2], b.mote.drift[2], t) ];
   moteSwirl = lerp(a.mote.swirl, b.mote.swirl, t);
   applyPalette(a, b, t);
+  lastThemeA = a; lastThemeB = b; lastThemeT = t;
+  Music.setBiome(THEMES.indexOf(t > 0.5 ? b : a));
 }
+let lastThemeA = THEMES[0], lastThemeB = THEMES[0], lastThemeT = 0;
+function reapplyTheme(){ applyTheme(lastThemeA, lastThemeB, lastThemeT); }
 
 /* =========================================================================
    INPUT
@@ -1311,9 +1885,14 @@ window.addEventListener('keydown', e=>{
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0) e.preventDefault();
   if(keys[k]) return;
   keys[k] = true; Sfx.init();
-  if(k==='escape' || k==='p'){ if(mode===MODE.PLAY) pause(); else if(mode===MODE.PAUSE) resume(); }
+  if(k==='escape' || k==='p'){
+    if(!$('scSettings').classList.contains('hidden')){ $('bSetBack').click(); }
+    else if(mode===MODE.PLAY) pause();
+    else if(mode===MODE.PAUSE) resume();
+  }
   if(k==='f') toggleFullscreen();
-  if(k==='r' && (mode===MODE.DEAD||mode===MODE.PLAY||mode===MODE.PAUSE)) startRun(run.retryLevel);
+  if(k==='r' && (mode===MODE.DEAD||mode===MODE.PLAY||mode===MODE.PAUSE))
+    startRun(run.tutorial ? 1 : run.retryLevel, save.selected, run.tutorial);
   if(k===' '||k==='w'||k==='arrowup') P.jumpBuf = JUMP_BUFFER;
 });
 window.addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
@@ -1332,6 +1911,32 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && mode==
   bind($('tl'), ()=>touchL=true, ()=>touchL=false);
   bind($('tr'), ()=>touchR=true, ()=>touchR=false);
   bind($('tj'), ()=>{ P.jumpBuf = JUMP_BUFFER; });
+
+  /* Swipe anywhere on the play area as an alternative to the buttons: drag
+     left/right to steer, flick up to jump (flick twice for the double jump). */
+  let sx=0, sy=0, st=0, active=false, steered=0;
+  const surface = canvas;
+  surface.addEventListener('touchstart', e=>{
+    if(mode !== MODE.PLAY) return;
+    const t = e.changedTouches[0];
+    sx = t.clientX; sy = t.clientY; st = performance.now(); active = true; steered = 0;
+    Sfx.init();
+  }, {passive:true});
+  surface.addEventListener('touchmove', e=>{
+    if(!active || mode !== MODE.PLAY) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if(dy < -46 && Math.abs(dy) > Math.abs(dx)){        /* flick up = jump */
+      P.jumpBuf = JUMP_BUFFER; sx = t.clientX; sy = t.clientY; return;
+    }
+    if(Math.abs(dx) > 16){                              /* drag = hold a direction */
+      steered = dx > 0 ? 1 : -1;
+      touchR = steered > 0; touchL = steered < 0;
+    }
+  }, {passive:true});
+  const endSwipe = ()=>{ active = false; touchL = touchR = false; };
+  surface.addEventListener('touchend', endSwipe, {passive:true});
+  surface.addEventListener('touchcancel', endSwipe, {passive:true});
 })();
 
 function steerInput(){
@@ -1360,14 +1965,26 @@ function update(dt){
   P.row = rowAt(P.z);
 
   /* ---------- stream the world ---------- */
-  streamSegments();
+  if(run.tutorial){
+    const nxt = TUTORIAL_STEPS[run.tutStep];
+    if(nxt && P.row >= nxt.row){ showTutStep(run.tutStep); run.tutStep++; }
+  } else {
+    streamSegments();
+  }
 
   /* ---------- steering ---------- */
   const dir = steerInput();
   const airMul = P.grounded ? 1 : 0.82;
   const target = dir * STEER_SPEED * P.ch.steer * airMul;
-  if(P.ch.slip) P.vLat = damp(P.vLat, target, dir!==0 ? 3.6 : 1.15, dt);
-  else          P.vLat = damp(P.vLat, target, dir!==0 ? 17 : 13, dt);
+  /* black ice makes anyone handle like the Skater; the Skater on ice is worse still */
+  const icy = P.onSlip && P.grounded;
+  if(P.ch.slip || icy){
+    const mul = (P.ch.slip && icy) ? 0.62 : 1;
+    P.vLat = damp(P.vLat, target, (dir!==0 ? 3.6 : 1.15) * mul, dt);
+  } else {
+    P.vLat = damp(P.vLat, target, dir!==0 ? 17 : 13, dt);
+  }
+  P.onSlip = false;
   P.lat += P.vLat*dt;
 
   /* ---------- corner crossing → gravity rotation ---------- */
@@ -1376,7 +1993,11 @@ function update(dt){
   while(P.lat < -HALF){ P.lat += HALF*2; P.face -= 1; turned = true; }
   if(turned && !P.voided) Sfx.turn();
   P.rotTarget = -faceAngle(P.face);
-  P.rot = damp(P.rot, P.rotTarget, 7.5, dt);
+  /* Reduced/instant roll exist for players who find the spinning world
+     nauseating — the gravity change still happens, it just stops being a ride. */
+  if(settings.roll === 'instant')     P.rot = P.rotTarget;
+  else if(settings.roll === 'reduced') P.rot = damp(P.rot, P.rotTarget, 17, dt);
+  else                                 P.rot = damp(P.rot, P.rotTarget, 7.5, dt);
 
   /* ---------- vertical ---------- */
   const g = 56 * P.ch.grav;
@@ -1410,8 +2031,14 @@ function update(dt){
     P.h = 0; P.vH = 0;
     if(!P.grounded) Sfx.land();
     P.grounded = true; P.coyote = COYOTE; P.jumps = 0;
-    if(under.type === T_CRUMBLE && under.state === 0){
-      under.state = 1; under.timer = CRUMBLE_DELAY; activeCrumbles.push(under); Sfx.crumble();
+    P.lastSafe.row = P.row; P.lastSafe.face = faceMod(P.face); P.lastSafe.lane = laneAt(P.lat);
+    if(P.ch && under.type === T_SLIP) P.onSlip = true;
+    if((under.type === T_CRUMBLE || under.type === T_BRITTLE) && under.state === 0){
+      under.state = 1;
+      under.timer = under.type === T_BRITTLE ? BRITTLE_DELAY : CRUMBLE_DELAY;
+      activeCrumbles.push(under); Sfx.crumble();
+    } else if(under.type === T_MAGMA && magmaErupting(under)){
+      return die('burn');
     } else if(under.type === T_BOOST && under.state === 0){
       under.state = 1; P.boost = 1.4; Sfx.boost();
     }
@@ -1428,7 +2055,7 @@ function update(dt){
       t.fall += dt*(2 + t.fall*3.2);
       t.tumble += dt*2.4;
       if(t.fall > 26){ t.state = 3; activeCrumbles.splice(i,1); }
-      const im = t.seg && t.seg.tileMesh[t.type];
+      const im = t.seg && t.seg.tileMesh[t.mk];
       if(im && t.idx>=0){ im.setMatrixAt(t.idx, tileMatrix(t,_m4)); im.instanceMatrix.needsUpdate = true; }
     }
   }
@@ -1459,6 +2086,20 @@ function update(dt){
   }
 
   P.score = Math.floor(P.dist) + P.gems*25 + P.cleared*100;
+
+  /* ---------- biome clocks: phase banks blink, magma vents cycle ---------- */
+  const clockSeg = segAt(P.row) || run.segments[0];
+  updateBiomeClocks(clockSeg ? clockSeg.def.theme : 0, P.time);
+  for(const seg of run.segments){
+    if(seg.phaseMesh[0]) seg.phaseMesh[0].visible = (phaseOnGroup === 0);
+    if(seg.phaseMesh[1]) seg.phaseMesh[1].visible = (phaseOnGroup === 1);
+    if(seg.magmaMats){
+      for(let g=0; g<2; g++){
+        const m = seg.magmaMesh[g];
+        if(m && m.material !== seg.magmaMats[magmaPhase[g]]) m.material = seg.magmaMats[magmaPhase[g]];
+      }
+    }
+  }
 
   /* ---------- biome cross-fade ---------- */
   const cur = segAt(P.row) || run.segments[0];
@@ -1512,7 +2153,7 @@ function update(dt){
   P.camY = damp(P.camY, -HALF + 3.2 + Math.max(0,P.h)*0.16, 6, dt);
   camera.position.set(P.camX, P.camY, P.z + back);
   camera.lookAt(P.camX*0.55, -HALF+1.5, P.z-15);
-  if(P.boost > 0){
+  if(P.boost > 0 && settings.shake){
     const sh = P.boost*0.06;
     camera.position.x += (Math.random()-0.5)*sh;
     camera.position.y += (Math.random()-0.5)*sh;
@@ -1523,6 +2164,11 @@ function update(dt){
   heroLight.position.set(_pv.x, _pv.y+3.5, _pv.z+2);
 
   if(P.h < VOID_DEATH) return die();
+  if(run.tutorial && P.row >= run.segments[0].endRow - 2){
+    save.tutorialDone = true; persist();
+    $('tutTip').classList.add('hidden');
+    return startRun(1, save.selected, false);
+  }
   updateHUD();
 }
 
@@ -1611,9 +2257,10 @@ function bankRun(){
   if(P.segGems > 0){ save.gems += P.segGems; P.segGems = 0; persist(); }
 }
 
-function die(){
+function die(cause){
   if(P.dead) return;
-  P.dead = true; mode = MODE.DEAD; Sfx.die();
+  P.dead = true; mode = MODE.DEAD; Music.setIntensity(0.3);
+  if(cause === 'burn') Sfx.burn(); else Sfx.die();
   save.gems += P.segGems; P.segGems = 0;
   const isRec = P.score > (save.bestRun|0);
   if(isRec) save.bestRun = P.score;
@@ -1622,17 +2269,21 @@ function die(){
   $('dLevel').textContent = 'Lv ' + P.levelNum;
   $('dDist').textContent  = Math.floor(P.dist)+'m';
   $('dGems').textContent  = '+' + P.gems;
-  $('deadSub').textContent = P.cleared > 0
-    ? P.cleared + (P.cleared===1 ? ' level cleared this run' : ' levels cleared this run')
-    : 'You left the tunnel';
+  $('dTitle').textContent = cause === 'burn' ? 'Burned' : 'Into The Void';
+  $('deadSub').textContent = cause === 'burn'
+    ? 'Caught standing on an erupting vent'
+    : (P.cleared > 0
+        ? P.cleared + (P.cleared===1 ? ' level cleared this run' : ' levels cleared this run')
+        : 'You left the tunnel');
   $('bDeadRetry').innerHTML = '↻ Retry Level ' + run.retryLevel + ' &nbsp;<span style="opacity:.55">[R]</span>';
   $('dRec').classList.toggle('hidden', !isRec);
+  placeDeathMarker();
   $('hud').classList.remove('on');
   show('ovDead');
 }
 
-function pause(){ if(mode!==MODE.PLAY) return; mode = MODE.PAUSE; show('ovPause'); }
-function resume(){ if(mode!==MODE.PAUSE) return; hideAll(); mode = MODE.PLAY; last = performance.now(); }
+function pause(){ if(mode!==MODE.PLAY) return; mode = MODE.PAUSE; Music.setIntensity(0.35); show('ovPause'); }
+function resume(){ if(mode!==MODE.PAUSE) return; hideAll(); mode = MODE.PLAY; Music.setIntensity(1); last = performance.now(); }
 
 /* =========================================================================
    LOOP
@@ -1642,6 +2293,7 @@ function frame(now){
   requestAnimationFrame(frame);
   let dt = (now-last)/1000; last = now;
   dt = Math.min(dt, 1/25);
+  syncSize(false);
 
   if(mode === MODE.PLAY){
     update(dt);
@@ -1667,13 +2319,15 @@ function frame(now){
     const seg = run.segments[0];
     if(seg && camera.position.z < seg.gateZ + 40) menuT = 0;
   }
-  renderer.render(scene, camera);
+  watchPerformance(dt);
+  if(useBloom && composer) composer.render();
+  else renderer.render(scene, camera);
 }
 
 /* =========================================================================
    MENU / UI
    ========================================================================= */
-const SCREENS = ['scLoad','scMenu','scLevels','scChars','scHelp','ovPause','ovDead'];
+const SCREENS = ['scLoad','scMenu','scLevels','scChars','scHelp','scSettings','ovPause','ovDead'];
 function hideAll(){ SCREENS.forEach(s=>$(s).classList.add('hidden')); }
 function show(id){ hideAll(); const el=$(id); el.classList.remove('hidden');
   el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
@@ -1700,6 +2354,7 @@ function ensureMenuScene(){
 function goMenu(){
   mode = MODE.MENU;
   $('hud').classList.remove('on');
+  Music.setIntensity(0.3);
   refreshGems(); show('scMenu'); ensureMenuScene();
   playerGroup.visible = false; trail.visible = false;
 }
@@ -1717,11 +2372,37 @@ function buildLevelGrid(){
       '<div class="num">'+n+'</div>'+
       '<div class="thm" style="color:'+cssHex(th.edge)+'">'+th.name+'</div>'+
       '<div class="best">'+(best ? '★ '+best.toLocaleString() : (locked ? 'Locked' : '—'))+'</div>';
-    if(!locked) el.addEventListener('click', ()=>{ Sfx.init(); Sfx.ui(); startRun(n); });
+    if(!locked) el.addEventListener('click', ()=>{ Sfx.init(); Sfx.ui();
+      const firstTime = (n === 1 && !save.tutorialDone);
+      startRun(n, save.selected, firstTime); });
     grid.appendChild(el);
   }
 }
 function cssHex(h){ return '#'+('000000'+h.toString(16)).slice(-6); }
+
+function buildTrails(){
+  const host = $('trailRow'); host.innerHTML = '';
+  TRAILS.forEach(t=>{
+    const owned = trailOwned(t), on = save.trail === t.id;
+    const el = document.createElement('div');
+    el.className = 'trail' + (on ? ' on' : '') + (owned ? '' : ' locked');
+    const a = t.a !== null ? '#'+('000000'+t.a.toString(16)).slice(-6) : 'var(--acc)';
+    const b = t.b !== null ? '#'+('000000'+t.b.toString(16)).slice(-6) : 'var(--acc2)';
+    el.innerHTML = '<div class="swat" style="background:linear-gradient(90deg,'+a+','+b+')"></div>'+
+      '<div class="tn">'+t.name+'</div>'+
+      '<div class="tc'+(owned?' owned':'')+'">'+(owned ? (on?'Equipped':'Equip') : '◆ '+t.cost)+'</div>';
+    el.onclick = ()=>{
+      Sfx.init();
+      if(!trailOwned(t)){
+        if(save.gems < t.cost){ Sfx.ui(); return; }
+        save.gems -= t.cost; save.trails.push(t.id); Sfx.buy();
+      } else Sfx.ui();
+      save.trail = t.id; persist(); refreshGems(); buildTrails();
+      buildPlayer(charById(save.selected));
+    };
+    host.appendChild(el);
+  });
+}
 
 function buildCharCards(){
   const wrap = $('charCards'); wrap.innerHTML = '';
@@ -1760,15 +2441,55 @@ function buildCharCards(){
   });
 }
 
+/* ---- settings screen ---- */
+let settingsReturn = 'scMenu';
+function segmented(host, opts, get, set){
+  host.innerHTML = '';
+  opts.forEach(o=>{
+    const b = document.createElement('button');
+    b.className = 'segbtn' + (get() === o.v ? ' on' : '');
+    b.textContent = o.t;
+    b.onclick = ()=>{ Sfx.init(); Sfx.ui(); set(o.v); saveSettings(); buildSettings(); };
+    host.appendChild(b);
+  });
+}
+function buildSettings(){
+  $('sMusic').value = settings.music; $('sMusicV').textContent = settings.music;
+  $('sSfx').value   = settings.sfx;   $('sSfxV').textContent   = settings.sfx;
+  segmented($('sQual'),
+    [{t:'Auto',v:'auto'},{t:'Low',v:'low'},{t:'Med',v:'medium'},{t:'High',v:'high'},{t:'Ultra',v:'ultra'}],
+    ()=>settings.quality,
+    v=>{ settings.quality = v; applyQuality(v === 'auto' ? guessTier() : v); });
+  segmented($('sRoll'),
+    [{t:'Full',v:'full'},{t:'Reduced',v:'reduced'},{t:'Instant',v:'instant'}],
+    ()=>settings.roll, v=>{ settings.roll = v; });
+  segmented($('sShake'),
+    [{t:'On',v:true},{t:'Off',v:false}],
+    ()=>settings.shake, v=>{ settings.shake = v; });
+  $('sAutoNote').textContent = settings.quality === 'auto'
+    ? 'Auto — running at ' + activeTier.toUpperCase() + (window.__BLOOM_OK ? '' : ' (bloom unavailable)')
+    : 'Fixed at ' + settings.quality.toUpperCase() + '. Auto adapts if frames drop.';
+}
+$('sMusic').oninput = e=>{ settings.music = +e.target.value; $('sMusicV').textContent = settings.music;
+                           Aud.init(); applyVolumes(); saveSettings(); };
+$('sSfx').oninput   = e=>{ settings.sfx   = +e.target.value; $('sSfxV').textContent   = settings.sfx;
+                           Aud.init(); applyVolumes(); saveSettings(); };
+function openSettings(from){ Sfx.init(); Sfx.ui(); settingsReturn = from; buildSettings(); show('scSettings'); }
+$('bSettings').onclick = ()=> openSettings('scMenu');
+$('bSetPause').onclick = ()=> openSettings('ovPause');
+$('bFsSet').onclick    = ()=>{ Sfx.ui(); toggleFullscreen(); };
+$('bSetBack').onclick  = ()=>{ Sfx.ui(); saveSettings();
+  if(settingsReturn === 'ovPause'){ show('ovPause'); } else { goMenu(); } };
+
 $('bPlay').onclick     = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildLevelGrid(); show('scLevels'); };
-$('bChars').onclick    = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildCharCards(); show('scChars'); };
+$('bChars').onclick    = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildCharCards(); buildTrails(); show('scChars'); };
 $('bHelp').onclick     = ()=>{ Sfx.ui(); show('scHelp'); };
 $('bHelpBack').onclick = ()=>{ Sfx.ui(); goMenu(); };
+$('bTutorial').onclick = ()=>{ Sfx.init(); Sfx.ui(); startRun(1, save.selected, true); };
 $('bLvlBack').onclick  = ()=>{ Sfx.ui(); goMenu(); };
-$('bLvlChars').onclick = ()=>{ Sfx.ui(); refreshGems(); buildCharCards(); show('scChars'); };
+$('bLvlChars').onclick = ()=>{ Sfx.ui(); refreshGems(); buildCharCards(); buildTrails(); show('scChars'); };
 $('bCharBack').onclick = ()=>{ Sfx.ui(); goMenu(); };
 $('bFsMenu').onclick   = ()=>{ Sfx.ui(); toggleFullscreen(); };
-$('bFsPause').onclick  = ()=>{ Sfx.ui(); toggleFullscreen(); };
 $('bReset').onclick = ()=>{
   if(!confirm('Erase all progress — gems, unlocked levels and characters?')) return;
   save = JSON.parse(JSON.stringify(DEFAULT_SAVE)); persist();
@@ -1777,7 +2498,7 @@ $('bReset').onclick = ()=>{
 $('bResume').onclick   = ()=>{ Sfx.ui(); resume(); };
 $('bRetry').onclick    = ()=>{ Sfx.ui(); startRun(run.retryLevel); };
 $('bQuit').onclick     = ()=>{ Sfx.ui(); bankRun(); menuBuilt = -1; goMenu(); };
-$('bDeadRetry').onclick= ()=>{ Sfx.ui(); startRun(run.retryLevel); };
+$('bDeadRetry').onclick= ()=>{ Sfx.ui(); startRun(run.tutorial ? 1 : run.retryLevel, save.selected, run.tutorial); };
 $('bDeadMenu').onclick = ()=>{ Sfx.ui(); menuBuilt = -1; refreshGems(); buildLevelGrid();
                                mode = MODE.MENU; ensureMenuScene(); show('scLevels'); };
 
@@ -1786,21 +2507,34 @@ $('bDeadMenu').onclick = ()=>{ Sfx.ui(); menuBuilt = -1; refreshGems(); buildLev
    ========================================================================= */
 /* On a tall portrait screen a fixed vertical FOV shows almost no tunnel
    width, so derive the vertical FOV from a target horizontal one instead. */
-function computeBaseFov(){
-  const aspect = window.innerWidth/Math.max(1,window.innerHeight);
+function computeBaseFov(w, h){
+  const aspect = (w || window.innerWidth) / Math.max(1, h || window.innerHeight);
   if(aspect >= 1.2) return 70;
   const hTarget = 78*Math.PI/180;
   return clamp(2*Math.atan(Math.tan(hTarget/2)/Math.max(aspect,0.35))*180/Math.PI, 70, 92);
 }
-function onResize(){
-  const w = window.innerWidth, h = window.innerHeight;
+/* The canvas is the single source of truth for size, and it is checked every
+   frame rather than trusted to fire a resize event. A tab that boots without
+   layout (background tab, hidden iframe, some embeds) never gets that event,
+   and would otherwise render into a 0x0 buffer forever. This also covers
+   devicePixelRatio changes from dragging between monitors. */
+function syncSize(force){
+  const w = canvas.clientWidth || window.innerWidth;
+  const h = canvas.clientHeight || window.innerHeight;
+  if(w < 2 || h < 2) return;
+  const q   = TIERS[activeTier] || TIERS.high;
+  const dpr = Math.min(window.devicePixelRatio || 1, q.dpr);
+  const nw  = Math.round(w*dpr), nh = Math.round(h*dpr);
+  if(!force && canvas.width === nw && canvas.height === nh) return;
   camera.aspect = w/h;
-  baseFov = computeBaseFov();
+  baseFov = computeBaseFov(w, h);
   if(mode !== MODE.PLAY) camera.fov = baseFov;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
+  if(composer) composer.setSize(w, h);
 }
+function onResize(){ syncSize(true); }
 window.addEventListener('resize', onResize);
 window.addEventListener('orientationchange', ()=>setTimeout(onResize,250));
 document.addEventListener('fullscreenchange', ()=>setTimeout(onResize,60));
@@ -1813,10 +2547,17 @@ window.__DBG = { THREE, scene, camera, renderer, tunnel, P, run, keys, MODE,
   startRun, update, generateLevel, levelDef, buildSegment, tileAt, segAt, rowAt, laneAt, faceMod,
   LANE_X, HALF, LANE_W, TILE_LEN, LANES, TOTAL_LEVELS, THEMES, CHARS, groundUnder,
   JUMP_V, MAX_JUMPS, VOID_DEATH, SAVE_KEY, persist,
+  Music, Aud, Sfx, TRAILS, TIERS, TIER_ORDER, guessTier, applyQuality, generateTutorial,
+  TUTORIAL_STEPS, buildSettings, saveSettings, updateBiomeClocks,
+  get settings(){ return settings; }, get activeTier(){ return activeTier; },
+  get useBloom(){ return useBloom; }, get composer(){ return composer; },
   get mode(){ return mode; }, setMode(m){ mode = m; },
   get save(){ return save; }, get storageOk(){ return storageOk; } };
 
+initComposer();
+applyQuality(settings.quality === 'auto' ? guessTier() : settings.quality);
 ensureMenuScene();
+applyQuality(activeTier);          /* re-apply now segments exist, so props follow the tier */
 requestAnimationFrame(frame);
 setTimeout(goMenu, 260);
 

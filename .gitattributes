@@ -1,0 +1,4 @@
+# Vendored third-party files are committed byte-for-byte — no line-ending
+# rewriting, so they stay identical to what upstream published.
+vendor/** -text
+*.woff2 binary
