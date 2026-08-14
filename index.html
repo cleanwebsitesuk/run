@@ -83,7 +83,9 @@
   .lvl .num{font-family:var(--disp);font-size:clamp(22px,3.4vmin,32px);font-weight:900}
   .lvl .thm{font-size:clamp(8px,1vmin,9.5px);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
     margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lvl .best{font-size:clamp(9px,1.1vmin,10.5px);color:var(--good);margin-top:6px;letter-spacing:.08em;min-height:13px;
+  .lvl .arch{font-size:clamp(8px,1vmin,9.5px);letter-spacing:.1em;text-transform:uppercase;
+    color:var(--txt);opacity:.78;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lvl .best{font-size:clamp(9px,1.1vmin,10.5px);color:var(--good);margin-top:5px;letter-spacing:.08em;min-height:13px;
     font-family:var(--disp)}
   .lvl .bar{position:absolute;left:0;right:0;top:0;height:3px}
   .lvl.locked{opacity:.4;cursor:not-allowed;filter:saturate(.2)}
@@ -186,8 +188,6 @@
     display:flex;align-items:center;justify-content:center;pointer-events:auto;backdrop-filter:blur(4px);
     width:clamp(64px,11vmin,86px);height:clamp(64px,11vmin,86px);font-size:clamp(20px,3vmin,26px)}
   .tbtn:active{background:rgba(0,190,255,.3)}
-  #tl{left:calc(18px + env(safe-area-inset-left))}
-  #tr{left:calc(104px + env(safe-area-inset-left))}
   #tj{right:calc(18px + env(safe-area-inset-right));width:clamp(84px,14vmin,110px);height:clamp(84px,14vmin,110px);
     font-family:var(--disp);font-size:clamp(11px,1.6vmin,14px);letter-spacing:.08em}
 
@@ -293,7 +293,7 @@
   </div>
 
   <!-- ============ TOUCH ============ -->
-  <div id="touch"><div class="tbtn" id="tl">◀</div><div class="tbtn" id="tr">▶</div><div class="tbtn" id="tj">JUMP</div></div>
+  <div id="touch"><div class="tbtn" id="tj">JUMP</div></div>
 
   <!-- ============ LOADING ============ -->
   <div class="screen" id="scLoad">
@@ -327,6 +327,8 @@
     <div class="topbar"><span>Start Point</span><span class="gempill">◆ <b id="lGems">0</b> Gems</span></div>
     <div class="sect-title">Choose Your Start</div>
     <div class="sect-sub">Levels run straight into each other — clear one and the next begins</div>
+    <div class="seg" id="diffPick" style="margin-bottom:6px"></div>
+    <div class="autonote" id="diffBlurb" style="margin-bottom:16px"></div>
     <div class="grid" id="lvlGrid"></div>
     <div class="row">
       <button class="btn ghost" id="bLvlBack">← Back</button>
@@ -370,6 +372,10 @@
       <div class="setrow">
         <div class="setlab">Screen Shake</div>
         <div class="setctl"><div class="seg" id="sShake"></div></div>
+      </div>
+      <div class="setrow hidden" id="rowTouch">
+        <div class="setlab">Touch Sensitivity<small>How far the world moves per swipe. Steering tracks your thumb exactly.</small></div>
+        <div class="setctl"><input type="range" id="sTouch" min="40" max="200" step="10"><span class="setval" id="sTouchV">100</span></div>
       </div>
     </div>
     <div class="row"><button class="btn ghost" id="bSetBack">← Back</button></div>
@@ -509,7 +515,8 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.im
 const SAVE_KEY = 'runrunrun.save.v2';
 const DEFAULT_SAVE = { gems:0, unlockedLevel:1, chars:['runner'], selected:'runner',
                        best:{}, bestRun:0, bestLevel:1, runs:0,
-                       trails:['stock'], trail:'stock', tutorialDone:false };
+                       trails:['stock'], trail:'stock', tutorialDone:false,
+                       difficulty:'medium' };
 const OLD_KEYS = ['runrunrun.save.v1'];
 let storageOk = true;
 let save = load();
@@ -552,7 +559,7 @@ function persist(){
    Everything here is chosen automatically on first run and only ever needs
    touching by someone who wants to override the machine's own judgement.   */
 const SET_KEY = 'runrunrun.settings.v1';
-const DEFAULT_SETTINGS = { music:65, sfx:75, quality:'auto', roll:'full', shake:true };
+const DEFAULT_SETTINGS = { music:65, sfx:75, quality:'auto', roll:'full', shake:true, touchSens:100 };
 let settings = (function(){
   try{
     const raw = localStorage.getItem(SET_KEY);
@@ -1011,6 +1018,51 @@ const charById = id => CHARS.find(c=>c.id===id) || CHARS[0];
 const charUnlocked = c => c.cost===0 || save.chars.indexOf(c.id)>=0 || save.unlockedLevel>=c.unlockLevel;
 
 /* -------------------------------- levels ------------------------------- */
+/* ---------------------------- difficulty -----------------------------
+   Multipliers over the base curve. Speed is capped after scaling so the
+   hardest setting stays inside what a fixed-impulse jump can actually cross. */
+const DIFFS = [
+  { id:'easy',   name:'Easy Peasy',    blurb:'Wide floors, gentle pace',
+    speed:0.82, fill:1.40, gap:0.45, gap2:0.00, sig:0.55, crumble:0.55, turn:0.80, gate:1.45, score:0.7 },
+  { id:'medium', name:'Nice & Breezy', blurb:'The run as intended',
+    speed:1.00, fill:1.00, gap:1.00, gap2:1.00, sig:1.00, crumble:1.00, turn:1.00, gate:1.00, score:1.0 },
+  { id:'hard',   name:'A Bit Squeezy', blurb:'Sparse ground, quick hands',
+    speed:1.12, fill:0.78, gap:1.35, gap2:1.30, sig:1.30, crumble:1.30, turn:1.20, gate:0.78, score:1.5 },
+  { id:'ultra',  name:'Lemon Squeezy', blurb:'Barely a floor at all',
+    speed:1.24, fill:0.58, gap:1.70, gap2:1.60, sig:1.55, crumble:1.55, turn:1.35, gate:0.62, score:2.2 }
+];
+const diffById = id => DIFFS.find(d=>d.id===id) || DIFFS[1];
+const curDiff  = () => diffById(save.difficulty);
+
+/* ---------------------------- level shapes ---------------------------
+   Themes give a level its look; archetypes give it its shape. Without these
+   the twelve levels are the same four maps with bigger numbers. */
+const ARCHETYPES = {
+  open:     { name:'Open Run',   fill:1.35, gap:0.55, gap2:0.4, turn:0.70, gate:1.45, sig:0.70, boost:1.2, crumble:0.70, rows:0.92, speed:1.00 },
+  maze:     { name:'Switchback', fill:0.98, gap:0.60, gap2:0.3, turn:2.10, gate:0.72, sig:0.90, boost:0.9, crumble:1.00, rows:1.00, speed:0.96 },
+  chasm:    { name:'The Chasms', fill:0.86, gap:2.20, gap2:1.8, turn:0.55, gate:1.30, sig:0.70, boost:1.1, crumble:0.75, rows:1.08, speed:1.00 },
+  gauntlet: { name:'Gauntlet',   fill:1.05, gap:0.65, gap2:0.4, turn:0.90, gate:1.10, sig:1.90, boost:0.9, crumble:1.85, rows:0.96, speed:0.97 },
+  tightrope:{ name:'Tightrope',  fill:0.42, gap:0.85, gap2:0.6, turn:1.25, gate:0.95, sig:0.75, boost:1.0, crumble:0.85, rows:0.92, speed:0.95 },
+  corkscrew:{ name:'Corkscrew',  fill:1.12, gap:0.50, gap2:0.3, turn:1.50, gate:0.42, sig:0.80, boost:1.0, crumble:0.80, rows:1.04, speed:0.98 },
+  blitz:    { name:'Blitz',      fill:1.18, gap:0.80, gap2:0.6, turn:0.80, gate:1.20, sig:0.80, boost:3.2, crumble:0.80, rows:1.12, speed:1.12 }
+};
+/* Every one of the twelve is a different theme+shape pair, so no two repeat. */
+const LEVEL_PLAN = [
+  { theme:0, arch:'open'      }, { theme:0, arch:'maze'      },
+  { theme:1, arch:'chasm'     }, { theme:1, arch:'tightrope' },
+  { theme:2, arch:'gauntlet'  }, { theme:2, arch:'corkscrew' },
+  { theme:3, arch:'blitz'     }, { theme:3, arch:'maze'      },
+  { theme:0, arch:'chasm'     }, { theme:1, arch:'gauntlet'  },
+  { theme:2, arch:'tightrope' }, { theme:3, arch:'corkscrew' }
+];
+const ARCH_KEYS = Object.keys(ARCHETYPES);
+function planFor(n){
+  if(n <= LEVEL_PLAN.length) return LEVEL_PLAN[n-1];
+  /* endless: keep pairing themes and shapes, never the same combination twice running */
+  const r = mulberry32(0xA53F ^ (n*2654435761));
+  return { theme:(n-1) % THEMES.length, arch:ARCH_KEYS[Math.floor(r()*ARCH_KEYS.length)] };
+}
+
 /* longest single-jump touchdown, in rows, across every character at this speed */
 function maxSingleJumpRows(speed){
   let m = 0;
@@ -1022,22 +1074,26 @@ function maxSingleJumpRows(speed){
 }
 function levelDef(n){
   const k = Math.max(0, n-1);
-  const speed = Math.min(31, 15.5 + k*0.95);
+  const D = curDiff();
+  const plan = planFor(n);
+  const A = ARCHETYPES[plan.arch];
+
+  const speed = Math.min(34, (15.5 + k*0.95) * D.speed * A.speed);
   const landRows = Math.ceil(maxSingleJumpRows(speed)) + 2;
   return {
-    landRows,
-    n, theme:(k % THEMES.length),
-    rows:   Math.round(104 + Math.min(k,16)*15),
+    landRows, n, arch:plan.arch, archName:A.name, diff:D.id,
+    theme:  plan.theme,
+    rows:   Math.round((104 + Math.min(k,16)*15) * A.rows),
     speed:  speed,
-    fill:   Math.max(0.14, 0.60 - k*0.036),
-    crumble:Math.min(0.44, 0.06 + k*0.034),
-    boost:  Math.min(0.11, 0.045 + k*0.005),
+    fill:   clamp((0.60 - k*0.036) * D.fill * A.fill, 0.10, 0.95),
+    crumble:Math.min(0.5,  (0.06 + k*0.034) * D.crumble * A.crumble),
+    boost:  Math.min(0.22, (0.045 + k*0.005) * A.boost),
     gem:    0.30,
-    turn:   Math.min(0.30, 0.12 + k*0.019),
-    sig:    Math.min(0.34, 0.10 + k*0.022),   /* how much of the biome's own tile appears */
-    gateEvery: Math.max(17, 30-k),
-    gap:    Math.min(0.26, 0.05 + k*0.019),
-    gap2:   Math.max(0, Math.min(0.55, (k-2)*0.06)),
+    turn:   Math.min(0.42, (0.12 + k*0.019) * D.turn * A.turn),
+    sig:    Math.min(0.40, (0.10 + k*0.022) * D.sig * A.sig),
+    gateEvery: Math.max(11, Math.round((30-k) * D.gate * A.gate)),
+    gap:    Math.min(0.40, (0.05 + k*0.019) * D.gap * A.gap),
+    gap2:   Math.max(0, Math.min(0.60, (k-2)*0.06 * D.gap2 * A.gap2)),
     props:  0.55 + Math.min(0.35, k*0.03)
   };
 }
@@ -1236,14 +1292,15 @@ function generateLevel(def, startFace, startLane){
    great at variety and hopeless at teaching, so this level is authored by hand
    and every prompt is tied to a row rather than a timer — nobody gets rushed.
    ========================================================================= */
+const TUTORIAL_SPEED = 14;
 const TUTORIAL_STEPS = [
-  { row:6,   text:'Steer with <b>A</b> / <b>D</b>', touch:'<b>Drag</b> left or right to steer' },
-  { row:34,  text:'Run past the edge — that wall becomes your floor', touch:'Drag to the edge — that wall becomes your floor' },
-  { row:66,  text:'<b>Space</b> to jump the gap', touch:'<b>Flick up</b> to jump the gap' },
-  { row:96,  text:'Wider gap — tap <b>Space</b> twice to double jump', touch:'Wider gap — <b>flick up twice</b> to double jump' },
-  { row:128, text:'Cracked tiles fall away — keep moving', touch:'Cracked tiles fall away — keep moving' },
-  { row:158, text:'Glowing pads launch you forward', touch:'Glowing pads launch you forward' },
-  { row:186, text:'That is everything. Good luck.', touch:'That is everything. Good luck.' }
+  { row:6,   text:'Steer with <b>A</b> / <b>D</b>', touch:'<b>Drag</b> anywhere to steer' },
+  { row:32,  text:'Run past the edge — that wall becomes your floor', touch:'Drag to the edge — that wall becomes your floor' },
+  { row:56,  text:'<b>Space</b> to jump the gap', touch:'<b>Tap</b> to jump the gap' },
+  { row:78,  text:'Wider gap — tap <b>Space</b> twice to double jump', touch:'Wider gap — <b>tap twice</b> to double jump' },
+  { row:110, text:'Cracked tiles fall away — keep moving', touch:'Cracked tiles fall away — keep moving' },
+  { row:140, text:'Glowing pads launch you forward', touch:'Glowing pads launch you forward' },
+  { row:172, text:'That is everything. Good luck.', touch:'That is everything. Good luck.' }
 ];
 
 function generateTutorial(){
@@ -1265,14 +1322,18 @@ function generateTutorial(){
   const band = (a,b,f,lanes,type)=>{ for(let r=a;r<=b;r++) for(const l of lanes) put(r,f,l,type||T_STD); };
   const ALL = [0,1,2,3];
 
+  /* Gap widths are derived from the real jump arcs at TUTORIAL_SPEED, not
+     guessed: one empty row is exactly a single hop, two empty rows cannot be
+     cleared by a single hop but can by a double. Anything wider is physically
+     impossible for the Runner and simply traps a new player. */
   band(0, 30, 0, ALL);                         /* 1. wide open floor: just steer      */
-  band(28, 44, 0, [2,3]);                      /* 2. floor narrows to the right edge  */
+  band(28, 44, 0, [2,3]);                      /* 2. floor narrows toward the edge    */
   band(28, 60, 1, [0,1,2,3]);                  /*    wall waiting round the corner     */
   band(61, 66, 1, ALL);
-  /* 3. single-jump gap (rows 67-68 empty), generous landing strip */
-  band(69, 88, 1, ALL);
-  /* 4. double-jump gap (rows 89-92 empty) */
-  band(93, 120, 1, ALL);
+  /* 3. single-jump gap: row 67 only */
+  band(68, 88, 1, ALL);
+  /* 4. double-jump gap: rows 89-90 — a single hop lands short, on purpose */
+  band(91, 120, 1, ALL);
   band(121, 126, 1, ALL, T_CRUMBLE);           /* 5. crumbling run                    */
   band(127, 150, 1, ALL);
   band(151, 152, 1, ALL, T_BOOST);             /* 6. boost pads                       */
@@ -1283,7 +1344,9 @@ function generateTutorial(){
   for(let r=12;r<rows-10;r+=34)
     props.push({ kind:'ring', row:r, scale:1, rot:0 });
 
-  return { def:levelDef(1), rows, grid, tiles, gems, props, endFace:1, endLane:1, isTutorial:true };
+  /* a touch slower than level 1 so the lessons land before the pace does */
+  const def = Object.assign({}, levelDef(1), { speed:TUTORIAL_SPEED });
+  return { def, rows, grid, tiles, gems, props, endFace:1, endLane:1, isTutorial:true };
 }
 
 /* =========================================================================
@@ -1827,8 +1890,9 @@ function showTutStep(i){
 
 function setHudLevel(seg){
   const endless = seg.levelNum > TOTAL_LEVELS;
-  $('hLevel').textContent = 'Level ' + seg.levelNum + (endless ? ' · Endless' : '') + ' — ' + seg.th.name;
-  $('pauseSub').textContent = 'Level ' + seg.levelNum + ' — ' + seg.th.name;
+  $('hLevel').textContent = 'Level ' + seg.levelNum + (endless ? ' · Endless' : '') +
+                            ' — ' + seg.th.name + ' · ' + seg.def.archName;
+  $('pauseSub').textContent = 'Level ' + seg.levelNum + ' — ' + seg.th.name + ' · ' + seg.def.archName;
 }
 
 /* ---- theme application + cross-fade between biomes ---- */
@@ -1870,6 +1934,16 @@ function reapplyTheme(){ applyTheme(lastThemeA, lastThemeB, lastThemeT); }
    ========================================================================= */
 const keys = Object.create(null);
 let touchL = false, touchR = false;
+/* Pixels of finger movement waiting to be turned into lateral distance.
+   Accumulated in the touch handler and consumed once per frame. */
+let dragDx = 0, dragging = false;
+/* How far the world moves per screen width of drag. Positional, not
+   velocity-based: the floor tracks your thumb exactly, so a small nudge is a
+   small step and a long sweep is a long one, with nothing easing in between. */
+function worldPerPx(){
+  const w = canvas.clientWidth || window.innerWidth || 1;
+  return (LANE_W * 6) / w * (settings.touchSens / 100);
+}
 
 function toggleFullscreen(){
   const el = document.documentElement;
@@ -1903,40 +1977,49 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && mode==
   if(!(('ontouchstart' in window) || navigator.maxTouchPoints>0)) return;
   $('touch').classList.add('on');
   document.body.classList.add('touch');
-  const bind=(el,on,off)=>{
-    el.addEventListener('touchstart',e=>{ e.preventDefault(); Sfx.init(); on(); },{passive:false});
-    el.addEventListener('touchend',  e=>{ e.preventDefault(); off&&off(); },{passive:false});
-    el.addEventListener('touchcancel',()=>{ off&&off(); });
-  };
-  bind($('tl'), ()=>touchL=true, ()=>touchL=false);
-  bind($('tr'), ()=>touchR=true, ()=>touchR=false);
-  bind($('tj'), ()=>{ P.jumpBuf = JUMP_BUFFER; });
 
-  /* Swipe anywhere on the play area as an alternative to the buttons: drag
-     left/right to steer, flick up to jump (flick twice for the double jump). */
-  let sx=0, sy=0, st=0, active=false, steered=0;
-  const surface = canvas;
-  surface.addEventListener('touchstart', e=>{
-    if(mode !== MODE.PLAY) return;
+  $('tj').addEventListener('touchstart', e=>{
+    e.preventDefault(); Sfx.init(); P.jumpBuf = JUMP_BUFFER;
+  }, {passive:false});
+
+  /* Drag anywhere to steer. The finger's horizontal travel is applied to the
+     player's lateral position directly — no easing, no acceleration curve, no
+     direction latch — so the character goes exactly where the thumb goes and
+     stops the instant the thumb does. A tap that never really moves is a jump. */
+  let id = null, lastX = 0, travelled = 0, startedAt = 0;
+  canvas.addEventListener('touchstart', e=>{
+    if(mode !== MODE.PLAY || id !== null) return;
     const t = e.changedTouches[0];
-    sx = t.clientX; sy = t.clientY; st = performance.now(); active = true; steered = 0;
+    id = t.identifier; lastX = t.clientX; travelled = 0; startedAt = performance.now();
+    dragging = true;
     Sfx.init();
   }, {passive:true});
-  surface.addEventListener('touchmove', e=>{
-    if(!active || mode !== MODE.PLAY) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - sx, dy = t.clientY - sy;
-    if(dy < -46 && Math.abs(dy) > Math.abs(dx)){        /* flick up = jump */
-      P.jumpBuf = JUMP_BUFFER; sx = t.clientX; sy = t.clientY; return;
+
+  canvas.addEventListener('touchmove', e=>{
+    if(id === null || mode !== MODE.PLAY) return;
+    for(let i=0;i<e.changedTouches.length;i++){
+      const t = e.changedTouches[i];
+      if(t.identifier !== id) continue;
+      const dx = t.clientX - lastX;
+      lastX = t.clientX;
+      dragDx += dx;
+      travelled += Math.abs(dx);
+      if(e.cancelable) e.preventDefault();   /* stop the page rubber-banding */
     }
-    if(Math.abs(dx) > 16){                              /* drag = hold a direction */
-      steered = dx > 0 ? 1 : -1;
-      touchR = steered > 0; touchL = steered < 0;
+  }, {passive:false});
+
+  const release = e=>{
+    if(id === null) return;
+    let ours = false;
+    for(let i=0;i<e.changedTouches.length;i++) if(e.changedTouches[i].identifier === id) ours = true;
+    if(!ours) return;
+    if(travelled < 12 && performance.now() - startedAt < 260 && mode === MODE.PLAY){
+      P.jumpBuf = JUMP_BUFFER;             /* a tap, not a drag */
     }
-  }, {passive:true});
-  const endSwipe = ()=>{ active = false; touchL = touchR = false; };
-  surface.addEventListener('touchend', endSwipe, {passive:true});
-  surface.addEventListener('touchcancel', endSwipe, {passive:true});
+    id = null; dragging = false; dragDx = 0; P.vLat = 0;
+  };
+  canvas.addEventListener('touchend', release, {passive:true});
+  canvas.addEventListener('touchcancel', release, {passive:true});
 })();
 
 function steerInput(){
@@ -1974,18 +2057,28 @@ function update(dt){
 
   /* ---------- steering ---------- */
   const dir = steerInput();
-  const airMul = P.grounded ? 1 : 0.82;
-  const target = dir * STEER_SPEED * P.ch.steer * airMul;
-  /* black ice makes anyone handle like the Skater; the Skater on ice is worse still */
   const icy = P.onSlip && P.grounded;
-  if(P.ch.slip || icy){
-    const mul = (P.ch.slip && icy) ? 0.62 : 1;
-    P.vLat = damp(P.vLat, target, (dir!==0 ? 3.6 : 1.15) * mul, dt);
+  if(dragging){
+    /* Positional control: the finger IS the position. Ice still robs you of
+       grip by letting the last motion carry on after you stop. */
+    const move = dragDx * worldPerPx();
+    dragDx = 0;
+    P.lat += move;
+    P.vLat = move / Math.max(dt, 1/240);
+    if(icy) P.lat += P.vLat * dt * 0.35;
   } else {
-    P.vLat = damp(P.vLat, target, dir!==0 ? 17 : 13, dt);
+    const airMul = P.grounded ? 1 : 0.82;
+    const target = dir * STEER_SPEED * P.ch.steer * airMul;
+    /* black ice makes anyone handle like the Skater; the Skater on ice is worse still */
+    if(P.ch.slip || icy){
+      const mul = (P.ch.slip && icy) ? 0.62 : 1;
+      P.vLat = damp(P.vLat, target, (dir!==0 ? 3.6 : 1.15) * mul, dt);
+    } else {
+      P.vLat = damp(P.vLat, target, dir!==0 ? 17 : 13, dt);
+    }
+    P.lat += P.vLat*dt;
   }
   P.onSlip = false;
-  P.lat += P.vLat*dt;
 
   /* ---------- corner crossing → gravity rotation ---------- */
   let turned = false;
@@ -2085,7 +2178,7 @@ function update(dt){
     if(dirty) seg.gemMesh.instanceMatrix.needsUpdate = true;
   }
 
-  P.score = Math.floor(P.dist) + P.gems*25 + P.cleared*100;
+  P.score = Math.round((Math.floor(P.dist) + P.gems*25 + P.cleared*100) * curDiff().score);
 
   /* ---------- biome clocks: phase banks blink, magma vents cycle ---------- */
   const clockSeg = segAt(P.row) || run.segments[0];
@@ -2216,8 +2309,9 @@ function streamSegments(){
 function onLevelCleared(prev, cur){
   P.cleared++;
   const n = prev.levelNum;
-  const segScore = Math.floor(P.segDist) + P.segGems*25 + 100*n;
-  if(segScore > (save.best['L'+n]|0)) save.best['L'+n] = segScore;
+  const segScore = Math.round((Math.floor(P.segDist) + P.segGems*25 + 100*n) * curDiff().score);
+  const bk = bestKey(n);
+  if(segScore > (save.best[bk]|0)) save.best[bk] = segScore;
   save.gems += P.segGems;
   if(n < TOTAL_LEVELS) save.unlockedLevel = Math.max(save.unlockedLevel, n+1);
   save.bestLevel = Math.max(save.bestLevel|0, cur.levelNum);
@@ -2239,6 +2333,8 @@ function onLevelCleared(prev, cur){
   b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
   Sfx.clear();
 }
+
+const bestKey = n => 'L' + n + '@' + save.difficulty;
 
 function updateHUD(){
   $('hScore').textContent = P.score.toLocaleString();
@@ -2359,18 +2455,32 @@ function goMenu(){
   playerGroup.visible = false; trail.visible = false;
 }
 
+function buildDiffPicker(){
+  const host = $('diffPick'); host.innerHTML = '';
+  DIFFS.forEach(dd=>{
+    const b = document.createElement('button');
+    b.className = 'segbtn' + (save.difficulty === dd.id ? ' on' : '');
+    b.textContent = dd.name;
+    b.onclick = ()=>{ Sfx.init(); Sfx.ui(); save.difficulty = dd.id; persist();
+                      buildDiffPicker(); buildLevelGrid(); };
+    host.appendChild(b);
+  });
+  const d = curDiff();
+  $('diffBlurb').textContent = d.blurb + ' · scores ×' + d.score;
+}
 function buildLevelGrid(){
   const grid = $('lvlGrid'); grid.innerHTML = '';
   for(let n=1;n<=TOTAL_LEVELS;n++){
     const def = levelDef(n), th = THEMES[def.theme];
     const locked = n > save.unlockedLevel;
-    const best = save.best['L'+n]|0;
+    const best = save.best[bestKey(n)]|0;
     const el = document.createElement('div');
     el.className = 'lvl' + (locked ? ' locked' : '');
     el.innerHTML =
       '<div class="bar" style="background:'+cssHex(th.edge)+'"></div>'+
       '<div class="num">'+n+'</div>'+
       '<div class="thm" style="color:'+cssHex(th.edge)+'">'+th.name+'</div>'+
+      '<div class="arch">'+def.archName+'</div>'+
       '<div class="best">'+(best ? '★ '+best.toLocaleString() : (locked ? 'Locked' : '—'))+'</div>';
     if(!locked) el.addEventListener('click', ()=>{ Sfx.init(); Sfx.ui();
       const firstTime = (n === 1 && !save.tutorialDone);
@@ -2466,6 +2576,9 @@ function buildSettings(){
   segmented($('sShake'),
     [{t:'On',v:true},{t:'Off',v:false}],
     ()=>settings.shake, v=>{ settings.shake = v; });
+  $('sTouch').value = settings.touchSens; $('sTouchV').textContent = settings.touchSens;
+  $('rowTouch').classList.toggle('hidden',
+    !(('ontouchstart' in window) || navigator.maxTouchPoints>0));
   $('sAutoNote').textContent = settings.quality === 'auto'
     ? 'Auto — running at ' + activeTier.toUpperCase() + (window.__BLOOM_OK ? '' : ' (bloom unavailable)')
     : 'Fixed at ' + settings.quality.toUpperCase() + '. Auto adapts if frames drop.';
@@ -2474,6 +2587,8 @@ $('sMusic').oninput = e=>{ settings.music = +e.target.value; $('sMusicV').textCo
                            Aud.init(); applyVolumes(); saveSettings(); };
 $('sSfx').oninput   = e=>{ settings.sfx   = +e.target.value; $('sSfxV').textContent   = settings.sfx;
                            Aud.init(); applyVolumes(); saveSettings(); };
+$('sTouch').oninput = e=>{ settings.touchSens = +e.target.value;
+                           $('sTouchV').textContent = settings.touchSens; saveSettings(); };
 function openSettings(from){ Sfx.init(); Sfx.ui(); settingsReturn = from; buildSettings(); show('scSettings'); }
 $('bSettings').onclick = ()=> openSettings('scMenu');
 $('bSetPause').onclick = ()=> openSettings('ovPause');
@@ -2481,7 +2596,7 @@ $('bFsSet').onclick    = ()=>{ Sfx.ui(); toggleFullscreen(); };
 $('bSetBack').onclick  = ()=>{ Sfx.ui(); saveSettings();
   if(settingsReturn === 'ovPause'){ show('ovPause'); } else { goMenu(); } };
 
-$('bPlay').onclick     = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildLevelGrid(); show('scLevels'); };
+$('bPlay').onclick     = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildDiffPicker(); buildLevelGrid(); show('scLevels'); };
 $('bChars').onclick    = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildCharCards(); buildTrails(); show('scChars'); };
 $('bHelp').onclick     = ()=>{ Sfx.ui(); show('scHelp'); };
 $('bHelpBack').onclick = ()=>{ Sfx.ui(); goMenu(); };
@@ -2499,7 +2614,7 @@ $('bResume').onclick   = ()=>{ Sfx.ui(); resume(); };
 $('bRetry').onclick    = ()=>{ Sfx.ui(); startRun(run.retryLevel); };
 $('bQuit').onclick     = ()=>{ Sfx.ui(); bankRun(); menuBuilt = -1; goMenu(); };
 $('bDeadRetry').onclick= ()=>{ Sfx.ui(); startRun(run.tutorial ? 1 : run.retryLevel, save.selected, run.tutorial); };
-$('bDeadMenu').onclick = ()=>{ Sfx.ui(); menuBuilt = -1; refreshGems(); buildLevelGrid();
+$('bDeadMenu').onclick = ()=>{ Sfx.ui(); menuBuilt = -1; refreshGems(); buildDiffPicker(); buildLevelGrid();
                                mode = MODE.MENU; ensureMenuScene(); show('scLevels'); };
 
 /* =========================================================================
@@ -2548,6 +2663,9 @@ window.__DBG = { THREE, scene, camera, renderer, tunnel, P, run, keys, MODE,
   LANE_X, HALF, LANE_W, TILE_LEN, LANES, TOTAL_LEVELS, THEMES, CHARS, groundUnder,
   JUMP_V, MAX_JUMPS, VOID_DEATH, SAVE_KEY, persist,
   Music, Aud, Sfx, TRAILS, TIERS, TIER_ORDER, guessTier, applyQuality, generateTutorial,
+  DIFFS, ARCHETYPES, LEVEL_PLAN, planFor, curDiff, worldPerPx, TUTORIAL_SPEED, bestKey,
+  get dragging(){ return dragging; }, set dragging(v){ dragging = v; },
+  get dragDx(){ return dragDx; },   set dragDx(v){ dragDx = v; },
   TUTORIAL_STEPS, buildSettings, saveSettings, updateBiomeClocks,
   get settings(){ return settings; }, get activeTier(){ return activeTier; },
   get useBloom(){ return useBloom; }, get composer(){ return composer; },
