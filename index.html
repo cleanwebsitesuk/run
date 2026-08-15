@@ -237,6 +237,14 @@
     padding:clamp(9px,1.4vmin,13px) clamp(18px,2.8vmin,30px);max-width:min(560px,90vw);
     box-shadow:0 0 30px -8px var(--acc);backdrop-filter:blur(5px)}
   #tutTip b{color:var(--acc)}
+  #tutSkip{position:absolute;right:clamp(12px,2vmin,22px);top:clamp(12px,2vmin,22px);
+    pointer-events:auto;cursor:pointer;font-family:var(--disp);font-size:clamp(9px,1.2vmin,11px);
+    letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
+    background:rgba(var(--panel),.86);border:1px solid var(--line);border-radius:99px;
+    padding:9px 16px;backdrop-filter:blur(4px);transition:color .15s,border-color .15s}
+  #tutSkip:hover{color:var(--txt);border-color:var(--acc)}
+  body.touch #tutSkip{top:auto;bottom:calc(20px + env(safe-area-inset-bottom));
+    right:calc(120px + env(safe-area-inset-right))}
   #tutTip.pop{animation:tutpop .45s cubic-bezier(.2,.8,.3,1)}
   @keyframes tutpop{0%{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.95)}
                     100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
@@ -283,6 +291,7 @@
     </div>
 
     <div id="tutTip" class="hidden"></div>
+    <button id="tutSkip" class="hidden">Skip Tutorial ✕</button>
 
     <div class="hudbottom">
       <div id="charchip"><i class="dot" id="cDot"></i><span id="cName">The Runner</span></div>
@@ -696,7 +705,22 @@ const Music = (()=>{
     { tempo:122, root:55, prog:[0,-2,5,0], qual:[MAJ,MAJ,MAJ,MIN],
       lead:[7,7,9,11, 12,11,9,7, 4,7,9,7, 4,2,0,2],
       leadWave:'triangle', bassWave:'sawtooth', padWave:'sawtooth',
-      cutoff:2600, leadGain:0.16, padGain:0.08 }
+      cutoff:2600, leadGain:0.16, padGain:0.08 },
+    /* desert — dry, swaggering, a shade Phrygian */
+    { tempo:132, root:59, prog:[0,1,-4,0], qual:[MIN,MAJ,MAJ,MIN],
+      lead:[12,13,12,10, 8,10,12,8, 7,8,10,8, 7,5,3,5],
+      leadWave:'sawtooth', bassWave:'sawtooth', padWave:'triangle',
+      cutoff:2300, leadGain:0.15, padGain:0.06 },
+    /* ocean — slow, wide, weightless */
+    { tempo:112, root:50, prog:[0,3,-2,5], qual:[MIN,MAJ,MAJ,MAJ],
+      lead:[7,10,12,14, 12,10,7,10, 3,7,10,7, 5,3,2,0],
+      leadWave:'triangle', bassWave:'sawtooth', padWave:'triangle',
+      cutoff:3000, leadGain:0.155, padGain:0.10 },
+    /* countryside — bright, bouncing, major */
+    { tempo:136, root:60, prog:[0,5,-3,-5], qual:[MAJ,MAJ,MIN,MAJ],
+      lead:[4,7,9,12, 9,7,4,7, 12,11,9,7, 4,2,0,4],
+      leadWave:'square', bassWave:'sawtooth', padWave:'sawtooth',
+      cutoff:3100, leadGain:0.165, padGain:0.07 }
   ];
   const KICK  = [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0];
   const SNARE = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1];
@@ -804,8 +828,16 @@ const T_STD = 0, T_CRUMBLE = 1, T_BOOST = 2;
    always solid (slip, brittle) may sit on the guaranteed route, while types
    that can vanish or kill you (phase, magma) are confined to optional filler. */
 const T_SLIP = 3, T_MAGMA = 4, T_BRITTLE = 5, T_PHASE = 6;
-const ALWAYS_SOLID = { 3:true, 5:true };
-const CRUMBLE_DELAY = 0.5, BRITTLE_DELAY = 0.28;
+const T_SINK = 7, T_CURRENT = 8, T_BOUNCE = 9;
+/* Types that are solid the moment you touch them may sit on the guaranteed
+   route. Types that can vanish, kill, or fling you (phase, magma, bounce) are
+   filler-only, which is what keeps every level provably completable. */
+const ALWAYS_SOLID = { 3:true, 5:true, 7:true, 8:true };
+const CRUMBLE_DELAY = 0.5, BRITTLE_DELAY = 0.28, SINK_DELAY = 0.75;
+/* A current is strong enough to matter but weaker than steering (11.5), so it
+   can always be fought. A haybale must beat a double jump or nobody would
+   bother aiming for one. */
+const CURRENT_PUSH = 5.4, BOUNCE_V = 19.2;
 const VOID_DEATH  = -6;      /* fall this far below the floor plane and the run is over */
 const VOID_LOCK   = -0.85;   /* past here you can no longer be caught by a tile         */
 const COYOTE = 0.11, JUMP_BUFFER = 0.14, STEER_SPEED = 11.5;
@@ -813,7 +845,7 @@ const COYOTE = 0.11, JUMP_BUFFER = 0.14, STEER_SPEED = 11.5;
    Tap again in mid-air for the second jump: the same impulse re-applied at the
    apex lands you at exactly twice the height, and is what wide chasms need. */
 const JUMP_V = 13.2, MAX_JUMPS = 2;
-const TOTAL_LEVELS = 12;
+const TOTAL_LEVELS = 21;
 const RING_ROWS = 7;         /* fully solid rows at each end so hand-offs are always safe */
 const BLEND_ROWS = 26;       /* how long the biome cross-fade takes                       */
 
@@ -871,7 +903,46 @@ const THEMES = [
     mote:{ color:0xffd98a, size:0.26, drift:[0.4,0.7,10], swirl:0.6, n:300 },
     prop:{ kind:'pillar', color:0x8a6c2e, emis:0x6b4a12, ring:0xffd77a, ringBar:0.46 },
     sig:T_BRITTLE, sigName:'Rotten stone — it gives way almost instantly',
-    sigColor:0x6d5c3c, sigEmis:0xc98a20, sigEmisI:1.1 }
+    sigColor:0x6d5c3c, sigEmis:0xc98a20, sigEmisI:1.1 },
+
+  { name:'Sunfall Desert', short:'Desert',
+    bgTop:0xe8a860, bgBot:0x5e2f12, fog:0xa06a3a, fogNear:24, fogFar:150,
+    tile:0xffffff, tileEmis:0x8a4a18, tileEmisI:0.14,
+    crum:0x7a5630, crumEmis:0xc07820, crumEmisI:0.85,
+    boost:0xffd070, boostEmis:0xff8010, boostEmisI:1.05,
+    edge:0xff9a3c, gem:0xffe070, gate:0xffb040,
+    amb:0xc99a68, ambI:0.30, dir:0xffe0b0, dirI:0.42, pt:0xff8020, ptI:0.9,
+    star:0xffe4b8, starSize:0.9, tileRough:0.95, tileMetal:0.02,
+    mote:{ color:0xe8c48a, size:0.30, drift:[7.5,1.2,16], swirl:1.8, n:460 },
+    prop:{ kind:'rock', color:0xb98a52, emis:0x6a3c14, ring:0xff9a3c, ringBar:0.44 },
+    sig:T_SINK, sigName:'Sinking sand — it swallows anything that lingers',
+    sigColor:0xa87c40, sigEmis:0xc06810, sigEmisI:0.55 },
+
+  { name:'Abyssal Ocean', short:'Ocean',
+    bgTop:0x2fd3d0, bgBot:0x02121f, fog:0x06485c, fogNear:20, fogFar:130,
+    tile:0xffffff, tileEmis:0x0f7f92, tileEmisI:0.55,
+    crum:0x123a44, crumEmis:0x2fd8c0, crumEmisI:1.35,
+    boost:0x0a3a3a, boostEmis:0x40ffd0, boostEmisI:1.3,
+    edge:0x2fe0d0, gem:0x9cffe8, gate:0x2fd3d0,
+    amb:0x1f6a80, ambI:0.42, dir:0xa8f0ff, dirI:0.52, pt:0x30d8d0, ptI:1.3,
+    star:0xbdf6ff, starSize:1.05, tileRough:0.45, tileMetal:0.25,
+    mote:{ color:0xbdf6ff, size:0.34, drift:[0.8,5.6,12], swirl:1.5, n:470 },
+    prop:{ kind:'shard', color:0x1d5f6b, emis:0x1fb8c0, ring:0x2fe0d0, ringBar:0.4 },
+    sig:T_CURRENT, sigName:'Currents drag you sideways — lean against them',
+    sigColor:0x0f4a58, sigEmis:0x35e8d8, sigEmisI:1.5 },
+
+  { name:'Green Countryside', short:'Country',
+    bgTop:0x6ab4ee, bgBot:0x24552a, fog:0x86b8cc, fogNear:30, fogFar:175,
+    tile:0xffffff, tileEmis:0x24401a, tileEmisI:0.12,
+    crum:0x5f4c2e, crumEmis:0x9a7028, crumEmisI:0.80,
+    boost:0xd0f8a0, boostEmis:0x5ae020, boostEmisI:1.0,
+    edge:0x9ade4a, gem:0xffe050, gate:0xa8f060,
+    amb:0xbcd8e8, ambI:0.38, dir:0xfff2d8, dirI:0.52, pt:0x8ace40, ptI:0.8,
+    star:0xffffff, starSize:0.8, tileRough:0.9, tileMetal:0.03,
+    mote:{ color:0xdff8a0, size:0.26, drift:[2.6,1.4,9], swirl:1.0, n:320 },
+    prop:{ kind:'pillar', color:0x5a7a34, emis:0x2e4a18, ring:0xa8e85a, ringBar:0.42 },
+    sig:T_BOUNCE, sigName:'Haybales fling you skyward — ride them for the gems',
+    sigColor:0xc8a840, sigEmis:0xffd040, sigEmisI:0.65 }
 ];
 
 /* Cycle clocks for the tiles that pulse. Periods come from each biome's musical
@@ -961,6 +1032,37 @@ function tileSkin(ti){
       e.strokeStyle='#fff';    branch(e,x,y,ang,22,4.0,4,mulberry32(sd));
       e.strokeStyle='rgba(255,255,255,.3)'; branch(e,x,y,ang,22,9,4,mulberry32(sd)); }
 
+  } else if(ti===4){                            /* desert: sandstone, wind ripples */
+    const g=a.createLinearGradient(0,0,0,S);
+    g.addColorStop(0,'#e8c48a'); g.addColorStop(1,'#c99a5a');
+    a.fillStyle=g; a.fillRect(0,0,S,S);
+    for(let i=0;i<1400;i++){ const v=200+rnd()*40;
+      a.fillStyle='rgba('+(v|0)+','+(v*0.82|0)+','+(v*0.58|0)+',.4)'; a.fillRect(rnd()*S,rnd()*S,2,2); }
+    a.strokeStyle='rgba(150,105,60,.45)'; a.lineWidth=2;
+    for(let i=0;i<7;i++){ const y=i*S/7+rnd()*6; a.beginPath(); a.moveTo(0,y);
+      for(let x=0;x<=S;x+=16) a.lineTo(x, y+Math.sin(x*0.08+i)*3.5); a.stroke(); }
+    e.strokeStyle='rgba(255,255,255,.5)'; e.lineWidth=3; e.strokeRect(6,6,S-12,S-12);
+
+  } else if(ti===5){                            /* ocean: wet stone under caustics */
+    a.fillStyle='#123c48'; a.fillRect(0,0,S,S);
+    for(let i=0;i<900;i++){ const v=30+rnd()*40;
+      a.fillStyle='rgba('+(v*0.5|0)+','+(v*1.5|0)+','+(v*1.7|0)+',.5)'; a.fillRect(rnd()*S,rnd()*S,3,3); }
+    /* caustic web glows */
+    e.strokeStyle='rgba(255,255,255,.9)'; e.lineWidth=2.5; e.lineCap='round';
+    for(let i=0;i<9;i++){ const y=rnd()*S; e.beginPath(); e.moveTo(0,y);
+      for(let x=0;x<=S;x+=12) e.lineTo(x, y+Math.sin(x*0.11+i*1.7)*9); e.stroke(); }
+    e.strokeStyle='rgba(255,255,255,.45)'; e.lineWidth=3; e.strokeRect(7,7,S-14,S-14);
+    a.strokeStyle='#2f8f9c'; a.lineWidth=4; a.strokeRect(7,7,S-14,S-14);
+
+  } else if(ti===6){                            /* countryside: turf over soil */
+    a.fillStyle='#5f9a3e'; a.fillRect(0,0,S,S);
+    for(let i=0;i<1800;i++){ const x=rnd()*S, y=rnd()*S, h=3+rnd()*6;
+      const v=90+rnd()*80;
+      a.strokeStyle='rgba('+(v*0.55|0)+','+(v|0)+','+(v*0.42|0)+',.75)'; a.lineWidth=1.4;
+      a.beginPath(); a.moveTo(x,y); a.lineTo(x+(rnd()-0.5)*3, y-h); a.stroke(); }
+    a.fillStyle='rgba(84,58,32,.85)'; a.fillRect(0,S-13,S,13); a.fillRect(0,0,S,5);
+    e.fillStyle='rgba(255,255,255,.10)'; e.fillRect(0,0,S,S);
+
   } else {                                      /* temple: stone + gold inlay */
     a.fillStyle='#7d6129'; a.fillRect(0,0,S,S);
     for(let i=0;i<700;i++){ const v=90+rnd()*45;
@@ -1021,16 +1123,36 @@ const charUnlocked = c => c.cost===0 || save.chars.indexOf(c.id)>=0 || save.unlo
 /* ---------------------------- difficulty -----------------------------
    Multipliers over the base curve. Speed is capped after scaling so the
    hardest setting stays inside what a fixed-impulse jump can actually cross. */
+/* Each setting gets its OWN base and slope rather than a multiplier over one
+   shared curve — that is what makes them feel like different games instead of
+   the same game nudged. Easy also hands back forgiveness the others do not
+   get: longer coyote time, a longer jump buffer and quicker steering. */
 const DIFFS = [
-  { id:'easy',   name:'Easy Peasy',    blurb:'Wide floors, gentle pace',
-    speed:0.82, fill:1.40, gap:0.45, gap2:0.00, sig:0.55, crumble:0.55, turn:0.80, gate:1.45, score:0.7 },
+  { id:'easy',   name:'Easy Peasy',    blurb:'Broad floors, gentle pace, room to think',
+    spd:[11.0,0.40,21], fill:[0.80,-0.016,0.40], gap:[0.015,0.0030,0.09], gap2:[0,0,0],
+    sig:[0.07,0.006,0.15], crum:[0.02,0.008,0.13], turn:[0.10,0.010,0.22],
+    gate:[46,-0.7,26], coyote:0.20, jbuf:0.20, steer:1.22, fillMin:0.44, score:0.6 },
+
   { id:'medium', name:'Nice & Breezy', blurb:'The run as intended',
-    speed:1.00, fill:1.00, gap:1.00, gap2:1.00, sig:1.00, crumble:1.00, turn:1.00, gate:1.00, score:1.0 },
-  { id:'hard',   name:'A Bit Squeezy', blurb:'Sparse ground, quick hands',
-    speed:1.12, fill:0.78, gap:1.35, gap2:1.30, sig:1.30, crumble:1.30, turn:1.20, gate:0.78, score:1.5 },
-  { id:'ultra',  name:'Lemon Squeezy', blurb:'Barely a floor at all',
-    speed:1.24, fill:0.58, gap:1.70, gap2:1.60, sig:1.55, crumble:1.55, turn:1.35, gate:0.62, score:2.2 }
+    spd:[15.5,0.80,29], fill:[0.60,-0.026,0.18], gap:[0.05,0.016,0.24], gap2:[0,0.050,0.42],
+    sig:[0.14,0.012,0.26], crum:[0.05,0.021,0.26], turn:[0.12,0.018,0.30],
+    gate:[30,-1.0,16], coyote:0.11, jbuf:0.14, steer:1.00, fillMin:0.15, score:1.0 },
+
+  { id:'hard',   name:'A Bit Squeezy', blurb:'Sparse ground, sharp hands, no dawdling',
+    spd:[19.5,0.95,33], fill:[0.44,-0.024,0.12], gap:[0.11,0.022,0.34], gap2:[0.06,0.070,0.58],
+    sig:[0.19,0.017,0.34], crum:[0.11,0.028,0.34], turn:[0.17,0.022,0.38],
+    gate:[23,-0.9,12], coyote:0.085, jbuf:0.12, steer:0.94, fillMin:0.09, score:1.7 },
+
+  { id:'ultra',  name:'Lemon Squeezy', blurb:'Barely a floor at all. Good luck.',
+    spd:[23.0,1.05,36], fill:[0.32,-0.019,0.09], gap:[0.16,0.026,0.42], gap2:[0.18,0.080,0.68],
+    sig:[0.24,0.019,0.40], crum:[0.16,0.032,0.42], turn:[0.21,0.024,0.44],
+    gate:[18,-0.7,11], coyote:0.065, jbuf:0.10, steer:0.90, fillMin:0.06, score:2.6 }
 ];
+/* [base, slope, limit] evaluated at level index k, clamped toward the limit */
+function curve(c, k){
+  const v = c[0] + c[1]*k;
+  return c[1] >= 0 ? Math.min(v, c[2]) : Math.max(v, c[2]);
+}
 const diffById = id => DIFFS.find(d=>d.id===id) || DIFFS[1];
 const curDiff  = () => diffById(save.difficulty);
 
@@ -1046,14 +1168,16 @@ const ARCHETYPES = {
   corkscrew:{ name:'Corkscrew',  fill:1.12, gap:0.50, gap2:0.3, turn:1.50, gate:0.42, sig:0.80, boost:1.0, crumble:0.80, rows:1.04, speed:0.98 },
   blitz:    { name:'Blitz',      fill:1.18, gap:0.80, gap2:0.6, turn:0.80, gate:1.20, sig:0.80, boost:3.2, crumble:0.80, rows:1.12, speed:1.12 }
 };
-/* Every one of the twelve is a different theme+shape pair, so no two repeat. */
+/* Seven worlds against seven shapes. Every one of the twenty-one is a
+   different pairing, and the worlds are deliberately not in strict rotation. */
 const LEVEL_PLAN = [
-  { theme:0, arch:'open'      }, { theme:0, arch:'maze'      },
-  { theme:1, arch:'chasm'     }, { theme:1, arch:'tightrope' },
-  { theme:2, arch:'gauntlet'  }, { theme:2, arch:'corkscrew' },
-  { theme:3, arch:'blitz'     }, { theme:3, arch:'maze'      },
-  { theme:0, arch:'chasm'     }, { theme:1, arch:'gauntlet'  },
-  { theme:2, arch:'tightrope' }, { theme:3, arch:'corkscrew' }
+  { theme:0, arch:'open'      }, { theme:1, arch:'maze'      }, { theme:4, arch:'open'      },
+  { theme:2, arch:'chasm'     }, { theme:5, arch:'tightrope' }, { theme:6, arch:'blitz'     },
+  { theme:3, arch:'gauntlet'  }, { theme:0, arch:'corkscrew' }, { theme:4, arch:'chasm'     },
+  { theme:1, arch:'tightrope' }, { theme:5, arch:'gauntlet'  }, { theme:6, arch:'maze'      },
+  { theme:2, arch:'blitz'     }, { theme:3, arch:'tightrope' }, { theme:0, arch:'gauntlet'  },
+  { theme:4, arch:'corkscrew' }, { theme:5, arch:'chasm'     }, { theme:1, arch:'open'      },
+  { theme:6, arch:'corkscrew' }, { theme:2, arch:'maze'      }, { theme:3, arch:'chasm'     }
 ];
 const ARCH_KEYS = Object.keys(ARCHETYPES);
 function planFor(n){
@@ -1078,22 +1202,23 @@ function levelDef(n){
   const plan = planFor(n);
   const A = ARCHETYPES[plan.arch];
 
-  const speed = Math.min(34, (15.5 + k*0.95) * D.speed * A.speed);
+  const speed = curve(D.spd, k) * A.speed;
   const landRows = Math.ceil(maxSingleJumpRows(speed)) + 2;
   return {
     landRows, n, arch:plan.arch, archName:A.name, diff:D.id,
     theme:  plan.theme,
-    rows:   Math.round((104 + Math.min(k,16)*15) * A.rows),
+    rows:   Math.round((104 + Math.min(k,20)*13) * A.rows),
     speed:  speed,
-    fill:   clamp((0.60 - k*0.036) * D.fill * A.fill, 0.10, 0.95),
-    crumble:Math.min(0.5,  (0.06 + k*0.034) * D.crumble * A.crumble),
+    /* archetypes may thin the floor, but never past what the difficulty promises */
+    fill:   clamp(Math.max(D.fillMin, curve(D.fill, k) * A.fill), 0.06, 0.96),
+    crumble:clamp(curve(D.crum, k) * A.crumble, 0, 0.55),
     boost:  Math.min(0.22, (0.045 + k*0.005) * A.boost),
     gem:    0.30,
-    turn:   Math.min(0.42, (0.12 + k*0.019) * D.turn * A.turn),
-    sig:    Math.min(0.40, (0.10 + k*0.022) * D.sig * A.sig),
-    gateEvery: Math.max(11, Math.round((30-k) * D.gate * A.gate)),
-    gap:    Math.min(0.40, (0.05 + k*0.019) * D.gap * A.gap),
-    gap2:   Math.max(0, Math.min(0.60, (k-2)*0.06 * D.gap2 * A.gap2)),
+    turn:   clamp(curve(D.turn, k) * A.turn, 0, 0.46),
+    sig:    clamp(curve(D.sig,  k) * A.sig,  0, 0.50),
+    gateEvery: Math.max(9, Math.round(curve(D.gate, k) * A.gate)),
+    gap:    clamp(curve(D.gap,  k) * A.gap,  0, 0.46),
+    gap2:   clamp(curve(D.gap2, k) * A.gap2, 0, 0.72),
     props:  0.55 + Math.min(0.35, k*0.03)
   };
 }
@@ -1110,6 +1235,49 @@ function generateLevel(def, startFace, startLane){
     grid[r] = [new Array(LANES),new Array(LANES),new Array(LANES),new Array(LANES)];
     for(let f=0;f<4;f++) for(let l=0;l<LANES;l++) grid[r][f][l] = null;
   }
+
+  /* ---- movements ----
+     A level is cut into a handful of stretches, each with its own character:
+     a dense breather, a sparse tightrope, a run of chasms, a twisty section.
+     Without this, one probability governs the whole level and the rhythm
+     becomes obvious within about fifteen seconds. Bounds are deliberately
+     tame — the point is surprise, not chaos, and the guaranteed route is
+     carved regardless of which stretch it is passing through. */
+  const MOVEMENTS = [
+    { name:'breather', fill:1.45, gap:0.25, turn:0.55, sig:0.45, crum:0.45, gate:1.6 },
+    { name:'tight',    fill:0.42, gap:0.85, turn:1.15, sig:0.85, crum:0.90, gate:0.95 },
+    { name:'chasms',   fill:0.85, gap:2.30, turn:0.50, sig:0.60, crum:0.65, gate:1.5 },
+    { name:'twisty',   fill:1.05, gap:0.45, turn:2.10, sig:0.85, crum:0.85, gate:0.55 },
+    { name:'hazard',   fill:1.15, gap:0.55, turn:0.85, sig:1.95, crum:1.90, gate:1.15 },
+    { name:'steady',   fill:1.00, gap:1.00, turn:1.00, sig:1.00, crum:1.00, gate:1.00 }
+  ];
+  const movements = [];
+  {
+    const count = 3 + Math.floor(rnd()*4);            /* 3-6 stretches per level */
+    let cursor = 0, prev = -1;
+    for(let i=0;i<count;i++){
+      let pick;
+      do { pick = Math.floor(rnd()*MOVEMENTS.length); } while(pick === prev && MOVEMENTS.length > 1);
+      prev = pick;
+      const share = (i === count-1) ? (rows - cursor)
+                                    : Math.round(rows/count * (0.6 + rnd()*0.8));
+      movements.push({ from:cursor, to:Math.min(rows, cursor + Math.max(18, share)), m:MOVEMENTS[pick] });
+      cursor = movements[movements.length-1].to;
+      if(cursor >= rows) break;
+    }
+    if(movements.length) movements[movements.length-1].to = rows;
+  }
+  function mv(r){
+    for(let i=0;i<movements.length;i++) if(r >= movements[i].from && r < movements[i].to) return movements[i].m;
+    return MOVEMENTS[5];
+  }
+
+  /* Filler used one flat probability per cell, which reads as even static.
+     Biasing it per (row band, face) makes the tunnel clump into thick and
+     thin patches the way a real place would. */
+  const biasTable = [];
+  for(let i=0;i<32;i++) biasTable.push(0.25 + rnd()*1.55);
+  const fillerBias = (r,f) => biasTable[((((r/5)|0)*4 + f) % biasTable.length + biasTable.length) % biasTable.length];
 
   const tiles=[], gems=[], props=[];
   const blockedRows = new Set();
@@ -1134,6 +1302,27 @@ function generateLevel(def, startFace, startLane){
   const SIG = THEMES[def.theme].sig;
   const sigOnPath = !!ALWAYS_SOLID[SIG];
 
+  /* A biome's signature tile is laid down in RUNS rather than rolled per cell.
+     Rolling independently scatters them as confetti — a lone patch of ice or a
+     single current tile barely registers before you are past it. Laid in
+     streaks they become features of the place: a current running the length of
+     a floor, a vein of magma, a stretch of rotten stone you have to commit to. */
+  const sigCells = new Set();
+  {
+    const want = rows * 16 * clamp(def.sig, 0, 0.5) * (sigOnPath ? 1 : 1.6);
+    let placed = 0, guard = 0;
+    while(placed < want && guard++ < 6000){
+      const f = (rnd()*4)|0, l = (rnd()*LANES)|0;
+      const start = (rnd()*rows)|0;
+      const len = 3 + ((rnd()*6)|0);          /* runs of 3-8 tiles */
+      for(let i=0;i<len && start+i<rows;i++){
+        const k = (start+i)+'|'+f+'|'+l;
+        if(!sigCells.has(k)){ sigCells.add(k); placed++; }
+      }
+    }
+  }
+  const isSig = (r,f,l) => sigCells.has(r+'|'+faceMod(f)+'|'+l);
+
   function put(r,f,l,type){
     if(r<0||r>=rows) return null;
     f = faceMod(f);
@@ -1142,17 +1331,17 @@ function generateLevel(def, startFace, startLane){
                 fall:0, tumble:0, gr:0, seg:null, grp:((r/4)|0)%2, mk:'' };
     grid[r][f][l] = t; tiles.push(t); return t;
   }
-  function pathType(r){
+  function pathType(r, f, l){
     if(r < RING_ROWS+2) return T_STD;
-    const x = rnd();
+    const M = mv(r), x = rnd();
     if(x < def.boost) return T_BOOST;
-    if(sigOnPath && x < def.boost + def.sig) return SIG;
-    if(x < def.boost + def.sig + def.crumble) return T_CRUMBLE;
+    if(sigOnPath && isSig(r,f,l)) return SIG;
+    if(x < def.boost + def.crumble * M.crum) return T_CRUMBLE;
     return T_STD;
   }
   function putPath(r,f,l){
     if(r<0||r>=rows) return;
-    if(put(r,f,l,pathType(r))) onPath.add(key(r,faceMod(f),l));
+    if(put(r,f,l,pathType(r,f,l))) onPath.add(key(r,faceMod(f),l));
   }
 
   /* ---- solid hand-off rings at both ends: whatever wall you arrive on,
@@ -1167,6 +1356,7 @@ function generateLevel(def, startFace, startLane){
   /* ---- guaranteed route ---- */
   let face = faceMod(startFace), lane = clamp(startLane|0,0,LANES-1), r = 0;
   let sinceEvent = 0, sinceGate = 0;
+  let gateTarget = Math.max(9, Math.round(def.gateEvery * (0.7 + rnd()*0.65)));
   const gapRows = [];
 
   /* A gravity gate: walk out to a corner, then delete the wall you were
@@ -1204,9 +1394,14 @@ function generateLevel(def, startFace, startLane){
     putPath(r,face,lane);
     sinceEvent++; sinceGate++;
 
-    if(r > SAFE_LO+6 && r < SAFE_HI-24 && sinceGate >= def.gateEvery){ gravityGate(); continue; }
+    const M = mv(r);
+    if(r > SAFE_LO+6 && r < SAFE_HI-24 && sinceGate >= gateTarget){
+      gravityGate();
+      gateTarget = Math.max(9, Math.round(def.gateEvery * M.gate * (0.7 + rnd()*0.65)));
+      continue;
+    }
 
-    if(r > SAFE_LO && r < SAFE_HI && sinceEvent > 3 && rnd() < def.gap){
+    if(r > SAFE_LO && r < SAFE_HI && sinceEvent > 3 && rnd() < def.gap * M.gap){
       const width = 1 + (rnd() < def.gap2 ? 1 : 0);
       let clean = true;
       for(let g=1;g<=width;g++) if(!rowEmpty(r+g)) clean = false;
@@ -1223,7 +1418,7 @@ function generateLevel(def, startFace, startLane){
       }
     }
 
-    if(r > SAFE_LO && r < SAFE_HI-4 && sinceEvent > 2 && rnd() < def.turn){
+    if(r > SAFE_LO && r < SAFE_HI-4 && sinceEvent > 2 && rnd() < def.turn * M.turn){
       const dir = rnd()<0.5 ? -1 : 1;
       let nf = face, nl = lane+dir;
       if(nl >= LANES){ nf = faceMod(face+1); nl = 0; }
@@ -1237,15 +1432,21 @@ function generateLevel(def, startFace, startLane){
   /* ---- filler: alternate routes and tunnel body ---- */
   for(let rr=0; rr<rows; rr++){
     if(blockedRows.has(rr)) continue;
-    for(let f=0;f<4;f++) for(let l=0;l<LANES;l++){
-      if(grid[rr][f][l]) continue;
-      if(!allowed(rr,f,l)) continue;
-      if(rnd() > def.fill) continue;
-      let type = T_STD; const x = rnd();
-      if(x < def.sig) type = SIG;                       /* biome flavour, path or not */
-      else if(x < def.sig + def.crumble*0.7) type = T_CRUMBLE;
-      else if(x < def.sig + def.crumble*0.7 + def.boost*0.5) type = T_BOOST;
-      put(rr,f,l,type);
+    const M = mv(rr);
+    const density = def.fill * M.fill;
+    const cr = def.crumble * M.crum;
+    for(let f=0;f<4;f++){
+      const local = density * fillerBias(rr,f);
+      for(let l=0;l<LANES;l++){
+        if(grid[rr][f][l]) continue;
+        if(!allowed(rr,f,l)) continue;
+        if(rnd() > local) continue;
+        let type = T_STD; const x = rnd();
+        if(isSig(rr,f,l)) type = SIG;                   /* biome flavour, in streaks */
+        else if(x < cr*0.7) type = T_CRUMBLE;
+        else if(x < cr*0.7 + def.boost*0.5) type = T_BOOST;
+        put(rr,f,l,type);
+      }
     }
   }
 
@@ -1283,7 +1484,8 @@ function generateLevel(def, startFace, startLane){
                  scale:0.5+rnd()*1.3, rot:rnd()*6.283, tilt:rnd()*6.283 });
   }
 
-  return { def, rows, grid, tiles, gems, props, endFace:faceMod(face), endLane:lane };
+  return { def, rows, grid, tiles, gems, props, movements,
+           endFace:faceMod(face), endLane:lane };
 }
 
 /* =========================================================================
@@ -1607,6 +1809,12 @@ function buildSegment(levelNum, rowStart, startFace, startLane, tutorial){
         transparent:true, opacity:0.92 });
       case T_MAGMA:   return new THREE.MeshStandardMaterial({ color:th.sigColor,
         emissive:th.sigEmis, emissiveMap:crack, emissiveIntensity:th.sigEmisI, roughness:.85, metalness:.1 });
+      case T_SINK:    return new THREE.MeshStandardMaterial({ color:th.sigColor,
+        emissive:th.sigEmis, emissiveIntensity:th.sigEmisI, roughness:1.0, metalness:.0 });
+      case T_CURRENT: return new THREE.MeshStandardMaterial({ color:th.sigColor,
+        emissive:th.sigEmis, emissiveIntensity:th.sigEmisI, roughness:.3, metalness:.4 });
+      case T_BOUNCE:  return new THREE.MeshStandardMaterial({ color:th.sigColor,
+        emissive:th.sigEmis, emissiveIntensity:th.sigEmisI, roughness:.85, metalness:.05 });
       default:        return std();
     }
   }
@@ -1825,7 +2033,7 @@ let mode = MODE.LOAD;
 const P = {
   ch:null, face:0, lat:0, h:0, z:0, vLat:0, vH:0,
   speed:0, baseSpeed:0, boost:0,
-  grounded:false, coyote:0, jumpBuf:0, voided:false, jumps:0, onSlip:false,
+  grounded:false, coyote:0, jumpBuf:0, voided:false, jumps:0, onSlip:false, current:0,
   gems:0, dist:0, score:0, segGems:0, segDist:0,
   levelNum:1, cleared:0,
   rot:0, rotTarget:0, camX:0, camY:0,
@@ -1852,7 +2060,7 @@ function startRun(startLevel, chId, tutorial){
   /* spawn *inside* the solid entry ring — row 0 upward, never ahead of it */
   P.face = 0; P.lat = LANE_X[1]; P.h = 0; P.z = -2*TILE_LEN; P.vLat = 0; P.vH = 0;
   P.baseSpeed = seg.def.speed * P.ch.speed; P.speed = P.baseSpeed; P.boost = 0;
-  P.grounded = true; P.coyote = COYOTE; P.jumpBuf = 0; P.voided = false; P.jumps = 0;
+  P.grounded = true; P.coyote = curDiff().coyote; P.jumpBuf = 0; P.voided = false; P.jumps = 0;
   P.gems = 0; P.dist = 0; P.score = 0; P.segGems = 0; P.segDist = 0;
   P.levelNum = startLevel; P.cleared = 0;
   P.rot = 0; P.rotTarget = 0; P.camX = 0; P.camY = 0;
@@ -1876,6 +2084,7 @@ function startRun(startLevel, chId, tutorial){
 
   hideAll(); mode = MODE.PLAY; Music.setIntensity(tutorial ? 0.4 : 1);
   $('tutTip').classList.toggle('hidden', !tutorial);
+  $('tutSkip').classList.toggle('hidden', !tutorial);
   if(tutorial) showTutStep(0);
   updateHUD();
 }
@@ -1967,7 +2176,7 @@ window.addEventListener('keydown', e=>{
   if(k==='f') toggleFullscreen();
   if(k==='r' && (mode===MODE.DEAD||mode===MODE.PLAY||mode===MODE.PAUSE))
     startRun(run.tutorial ? 1 : run.retryLevel, save.selected, run.tutorial);
-  if(k===' '||k==='w'||k==='arrowup') P.jumpBuf = JUMP_BUFFER;
+  if(k===' '||k==='w'||k==='arrowup') P.jumpBuf = curDiff().jbuf;
 });
 window.addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', ()=>{ for(const k in keys) keys[k]=false; if(mode===MODE.PLAY) pause(); });
@@ -1979,7 +2188,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && mode==
   document.body.classList.add('touch');
 
   $('tj').addEventListener('touchstart', e=>{
-    e.preventDefault(); Sfx.init(); P.jumpBuf = JUMP_BUFFER;
+    e.preventDefault(); Sfx.init(); P.jumpBuf = curDiff().jbuf;
   }, {passive:false});
 
   /* Drag anywhere to steer. The finger's horizontal travel is applied to the
@@ -2014,7 +2223,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && mode==
     for(let i=0;i<e.changedTouches.length;i++) if(e.changedTouches[i].identifier === id) ours = true;
     if(!ours) return;
     if(travelled < 12 && performance.now() - startedAt < 260 && mode === MODE.PLAY){
-      P.jumpBuf = JUMP_BUFFER;             /* a tap, not a drag */
+      P.jumpBuf = curDiff().jbuf;             /* a tap, not a drag */
     }
     id = null; dragging = false; dragDx = 0; P.vLat = 0;
   };
@@ -2068,7 +2277,7 @@ function update(dt){
     if(icy) P.lat += P.vLat * dt * 0.35;
   } else {
     const airMul = P.grounded ? 1 : 0.82;
-    const target = dir * STEER_SPEED * P.ch.steer * airMul;
+    const target = dir * STEER_SPEED * P.ch.steer * curDiff().steer * airMul;
     /* black ice makes anyone handle like the Skater; the Skater on ice is worse still */
     if(P.ch.slip || icy){
       const mul = (P.ch.slip && icy) ? 0.62 : 1;
@@ -2078,6 +2287,7 @@ function update(dt){
     }
     P.lat += P.vLat*dt;
   }
+  if(P.current){ P.lat += P.current * CURRENT_PUSH * dt; P.current = 0; }
   P.onSlip = false;
 
   /* ---------- corner crossing → gravity rotation ---------- */
@@ -2123,12 +2333,17 @@ function update(dt){
   if(landing){
     P.h = 0; P.vH = 0;
     if(!P.grounded) Sfx.land();
-    P.grounded = true; P.coyote = COYOTE; P.jumps = 0;
+    P.grounded = true; P.coyote = curDiff().coyote; P.jumps = 0;
     P.lastSafe.row = P.row; P.lastSafe.face = faceMod(P.face); P.lastSafe.lane = laneAt(P.lat);
     if(P.ch && under.type === T_SLIP) P.onSlip = true;
-    if((under.type === T_CRUMBLE || under.type === T_BRITTLE) && under.state === 0){
+    if(under.type === T_CURRENT) P.current = under.grp ? 1 : -1;
+    if(under.type === T_BOUNCE){
+      P.vH = BOUNCE_V; P.grounded = false; P.jumps = 1; djT = DJ_TIME; Sfx.jump2();
+    }
+    if((under.type === T_CRUMBLE || under.type === T_BRITTLE || under.type === T_SINK) && under.state === 0){
       under.state = 1;
-      under.timer = under.type === T_BRITTLE ? BRITTLE_DELAY : CRUMBLE_DELAY;
+      under.timer = under.type === T_BRITTLE ? BRITTLE_DELAY
+                  : under.type === T_SINK    ? SINK_DELAY : CRUMBLE_DELAY;
       activeCrumbles.push(under); Sfx.crumble();
     } else if(under.type === T_MAGMA && magmaErupting(under)){
       return die('burn');
@@ -2145,8 +2360,8 @@ function update(dt){
     t.timer -= dt;
     if(t.state===1 && t.timer<=0){ t.state=2; t.fall=0; t.tumble=0; }
     if(t.state===2){
-      t.fall += dt*(2 + t.fall*3.2);
-      t.tumble += dt*2.4;
+      if(t.type === T_SINK){ t.fall += dt*3.4; }          /* sinks, does not tumble */
+      else { t.fall += dt*(2 + t.fall*3.2); t.tumble += dt*2.4; }
       if(t.fall > 26){ t.state = 3; activeCrumbles.splice(i,1); }
       const im = t.seg && t.seg.tileMesh[t.mk];
       if(im && t.idx>=0){ im.setMatrixAt(t.idx, tileMatrix(t,_m4)); im.instanceMatrix.needsUpdate = true; }
@@ -2259,7 +2474,7 @@ function update(dt){
   if(P.h < VOID_DEATH) return die();
   if(run.tutorial && P.row >= run.segments[0].endRow - 2){
     save.tutorialDone = true; persist();
-    $('tutTip').classList.add('hidden');
+    $('tutTip').classList.add('hidden'); $('tutSkip').classList.add('hidden');
     return startRun(1, save.selected, false);
   }
   updateHUD();
@@ -2601,6 +2816,9 @@ $('bChars').onclick    = ()=>{ Sfx.init(); Sfx.ui(); refreshGems(); buildCharCar
 $('bHelp').onclick     = ()=>{ Sfx.ui(); show('scHelp'); };
 $('bHelpBack').onclick = ()=>{ Sfx.ui(); goMenu(); };
 $('bTutorial').onclick = ()=>{ Sfx.init(); Sfx.ui(); startRun(1, save.selected, true); };
+$('tutSkip').onclick   = ()=>{ Sfx.ui(); save.tutorialDone = true; persist();
+                               $('tutTip').classList.add('hidden'); $('tutSkip').classList.add('hidden');
+                               startRun(1, save.selected, false); };
 $('bLvlBack').onclick  = ()=>{ Sfx.ui(); goMenu(); };
 $('bLvlChars').onclick = ()=>{ Sfx.ui(); refreshGems(); buildCharCards(); buildTrails(); show('scChars'); };
 $('bCharBack').onclick = ()=>{ Sfx.ui(); goMenu(); };
